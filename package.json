@@ -3,7 +3,7 @@
   "screenName": "Guarnold Portfolio",
   "description": "Sitio personal de Guarnold: portfolio (/), CV público (/cv) y editor del CV (/admin).",
   "private": true,
-  "version": "2026.11.01-b38",
+  "version": "2026.12.01-b48",
   "engines": {
     "node": ">=22"
   },
@@ -37,7 +37,7 @@
     "lucide-react": "^0.562.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
-    "react-router-dom": "^7.18.3",
+    "react-router-dom": "^7.18.7",
     "tailwind-merge": "^3.4.0",
     "yaml": "^2.9.1"
   },
