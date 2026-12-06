@@ -11,7 +11,8 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
 
 ## Hard rules (non-negotiable)
 
-- El agente commitea en `dev` con pathspec y puede pushear `dev`; `main` está protegido: entra por PR desde `dev` y el merge lo autoriza el owner. Detalle: docs/reglas-de-trabajo.md.
+- El agente commitea en `dev` con pathspec y **no** pushea (ni `main` ni `dev`) salvo que el owner lo pida o el flujo lo necesite; el owner pushea por su cuenta: no se le recuerda, y antes de afirmar `ahead`/`behind` se hace `git fetch`. `main` está protegido: entra por PR desde `dev`.
+- El PR de `dev` a `main` se abre recién cuando el owner pide el merge (un PR abierto dispara Actions en cada push a `dev`); el merge lo autoriza el owner para ese PR puntual, la autorización no se extiende al siguiente. Detalle: docs/reglas-de-trabajo.md.
 - Branches: `main` = stable/prod · `dev` = daily work (default). ⊥ commit straight to `main`.
 - Trabajo con varios agentes (subagentes, verificación): `docs/principles/trabajo-con-varios-agentes.md`.
 - **Done = all 3, actually run (⊥ assumed):** build clean · lint clean (where configured) · tests green (where they exist).
@@ -27,8 +28,8 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
   que cambió.
 - **Prod deploy = the CI** (`.github/workflows/desplegar-supabase.yml`, on merge to `main`): ⊥ `supabase db push`, ⊥ by hand.
   Config: `supabase/despliegue.json`. Plan locally: `SUPABASE_DEPLOY_DB=docker:supabase_db_guarnote node tools/deploy/desplegar-supabase.mjs --plan`.
-  Migrations = `<14 digits>_<name>.sql`. The first one is `20260115000436_…` (renamed from `20260114_…`: that is
-  the version prod has it registered under; ⊥ compared against prod's SQL — no access).
+  Migrations = `<14 digits>_<name>.sql`. The first one is `20260115000436_…`: that is the version prod has it
+  registered under (⊥ compared against prod's SQL — no access).
 - Access per app: `"cv-formatter".estado_editor()` (`si` | `sin_acceso` | `sin_2fa`) + `SinAcceso` / `Sin2FA`
   screens (UX only; policies are the rule). `tengo_acceso()` sigue existiendo (solo acceso, sin 2FA).
   SQL test: `npm run test:sql` (corre cada `supabase/tests/*.sql` en su transacción con ROLLBACK).
@@ -41,7 +42,8 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
   (portfolio, `/cv`) el cliente va como anónimo: si no, cada visita pegaría a `id.guarnold.com.ar`.
 - Tailwind is COMPILED (⊥ CDN): the CSP in `public/_headers` forbids third-party scripts. `npm run verificar:headers`.
 - Non-trivial change → plan first. Touches DB, permissions, several files, or changes behavior → always.
-- Verification agents (gap/contradiction hunting) are token-expensive → **ASK THE USER FIRST**.
+- Verification agents (gap/contradiction hunting): a normal review is launched without asking; **ask the owner only before a big or expensive sweep** (many agents, Ultracode, a large workflow).
+- Autonomía: terminar el trabajo hasta que quede bien; ⊥ "¿sigo?" ni pedir permiso para lo básico (commits en `dev`, archivos locales). Preguntar solo decisiones reales. Delegar: otro agente revisa y mergea a la rama de trabajo, el owner no lee diffs; `model` fijado, `sonnet` por defecto y `haiku` para lo mecánico. Resto de reglas (no descargar herramientas externas, Docker cerrado = avisar, documentar errores, pendientes a GuarNote, prioridad de escritura en seguridad): `docs/reglas-de-trabajo.md` §5, §7 y §8.
 
 ## Estructura
 
@@ -138,7 +140,7 @@ o ⊥ hay configuración (`supabaseConfigurado`), usa `src/data/content.yml`. �
 
 ## Mails transaccionales (Resend)
 
-Si la app manda mails (de Auth o propios), seguir las guÃ­as copiadas de la plantilla del hub: `docs/guides/secretos-y-configuracion.md` (dos claves: #1 para el SMTP de Supabase, #2 para el servidor propio), `docs/guides/dns-email-dominio.md` (dominio y DNS) y `docs/guides/transactional-emails.md` (Edge Function o Netlify).
+Si la app manda mails (de Auth o propios), seguir las guías copiadas de la plantilla del hub: `docs/guides/secretos-y-configuracion.md` (dos claves: #1 para el SMTP de Supabase, #2 para el servidor propio), `docs/guides/dns-email-dominio.md` (dominio y DNS) y `docs/guides/transactional-emails.md` (Edge Function o Netlify).
 
 ## Learnings
 
