@@ -137,10 +137,13 @@ No mezclar nombres, roles ni prefijos de un proyecto en otro.
   la verifica y recién entonces la entrega. En las investigaciones delegadas se indica «no descargues
   nada»; se prefiere código propio o lo ya instalado. Las excepciones son por proyecto y viven en el
   `AGENTS.md` de ese repo.
-- **Docker.** Si Docker está cerrado, o se cae a mitad del trabajo, no se lo abre ni se reintenta hasta
-  que levante: el owner puede estar apagándolo (consume mucha RAM). Se avisa qué quedó sin probar y se
-  sigue con lo que no lo necesita. Lo que se levantó se apaga al terminar. Cuando hay que experimentar
-  con la base (probar, romper, medir), se hace en el Supabase local de Docker, nunca en la nube.
+- **Docker.** Si el proyecto usa un Docker remoto siempre encendido (`supa` en el PATH o el `AGENTS.md`
+  del repo lo dice; el del owner: `guarnold-hub/docs/docker-en-el-server.md`), se usa sin pedir permiso
+  y todo comando local del CLI de Supabase va con `supa` en vez de `supabase`.
+  El Docker de la PC (Docker Desktop) no se abre: si está cerrado, o se cae a mitad del trabajo, no se
+  lo prende ni se reintenta, porque el owner puede estar apagándolo (consume mucha RAM). Se avisa qué
+  quedó sin probar y se sigue con lo que no lo necesita. Lo que se levantó se apaga al terminar. Cuando
+  hay que experimentar con la base (probar, romper, medir), se hace en el Supabase local, nunca en la nube.
 - **Acceso a un MCP.** Que el `.mcp.json` y el wrapper estén instalados, o que el wrapper arranque como
   proceso suelto, no es tener acceso: los servidores MCP se registran por sesión y se aprueban con
   `/mcp`. Sin acceso real, no se afirma nada sobre datos, tablas, políticas o migraciones aplicadas, y

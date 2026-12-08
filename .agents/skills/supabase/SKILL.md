@@ -12,7 +12,7 @@ metadata:
 >   `supabase migration new` contra un proyecto compartido no aplican. Va por `db-new-migrations` (proyecto
 >   sin usuarios) o por `supabase/migrations-draft/` + `tools/deploy/promover-migracion.mjs` (con usuarios; el CI aplica al llegar a `main`).
 > - **MCP de producción**: solo lectura. El MCP "dev" casi siempre apunta a producción; experimentar es Docker local.
-> - **CLI**: `supabase db push`, `supabase link` y `functions deploy` no se corren a mano. El CLI se usa contra Docker local o desde el CI de despliegue.
+> - **CLI**: `supabase db push`, `supabase link` y `functions deploy` no se corren a mano. El CLI se usa contra Docker local (en el server del owner: `supa`, ver `guarnold-hub/docs/docker-en-el-server.md`) o desde el CI de despliegue.
 > - **Sin `service_role`**: ni en servidores ni en cliente. El admin se resuelve con funciones SQL que exigen el pase de admin + aal2.
 > - **Feedback a skills upstream** (issues en `supabase/agent-skills`): solo con OK explícito del owner.
 
