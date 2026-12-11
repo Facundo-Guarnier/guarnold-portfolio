@@ -40,10 +40,7 @@ tiene que estar donde ocurre el trabajo: el CI corre en `push` y `pull_request` 
 El flujo real es este (no hay push directo a `main`):
 
 1. El agente commitea en `dev`.
-2. **El PR de `dev` a `main` se abre recién cuando el owner pide el merge.** Un PR abierto dispara los
-   checks de Actions en cada push a `dev`: abrirlo "para publicar" gasta minutos y ensucia sin aportar.
-   Tampoco se ofrece abrirlo como siguiente paso. Cuando el owner lo pide: `gh pr create --base main
-   --head dev`, con el plan de migraciones y funciones en la descripción.
+2. **El PR de `dev` a `main` se abre solo cuando el owner pide el merge y lo siguiente es mergearlo.** Un PR abierto corre GitHub Actions en cada push a `dev` y los minutos son limitados: un PR que queda esperando los gasta sin motivo. No se abre «para ir adelantando» ni «para que quede listo», y tampoco se ofrece abrirlo como siguiente paso. Un subagente nunca abre un PR. Cuando el owner lo pide: `gh pr create --base main --head dev`, con el plan de migraciones y funciones en la descripción.
 3. El `git push origin dev` lo hace el owner por su cuenta. El agente lo hace solo si se lo piden o si
    el flujo lo necesita. **No se le recuerda al owner que pushee** ni se cierran las respuestas con
    «N commits sin pushear». Si hace falta mencionar el estado del remoto, `git fetch` primero: un
@@ -82,8 +79,7 @@ Una tarea está terminada cuando las tres pasan, **ejecutadas de verdad**:
 3. **Tests en verde**, donde existan.
 
 Si algo falla, se reporta con la salida real. No se da por cumplido lo que no se corrió.
-Un cambio de DB, permisos o comportamiento también requiere verificación en la app real o en la base
-ephemeral, no solo que el build pase.
+Un cambio de DB, permisos o comportamiento también requiere verificación en la app real o en el Supabase local, no solo que el build pase.
 
 ## 5. Preguntas al owner y autonomía
 
@@ -94,8 +90,7 @@ ephemeral, no solo que el build pase.
   barrido grande o caro**: muchos agentes, Ultracode o un workflow grande, donde el gasto de tokens es
   una decisión del owner.
 - **Terminar el trabajo hasta que quede bien.** No cerrar cada tramo con «¿sigo?» ni pedir permiso para
-  lo básico (commits en `dev` de un repo propio, crear archivos locales, usar el stack local si Docker
-  ya está corriendo): se hace y se reporta al final.
+  lo básico (commits en `dev` de un repo propio, crear archivos locales, usar `supa` para el stack local): se hace y se reporta al final.
 - **Preguntar solo decisiones reales**: alcance ambiguo con consecuencias distintas, borrar algo,
   credenciales o paneles, decisiones de producto. Sigue siendo del owner: merge a `main`, escribir en
   la nube, borrar datos.
@@ -105,7 +100,9 @@ ephemeral, no solo que el build pase.
   pendiente con ⏸️ y no se intenta hacerlas.
 - **Pendientes al cerrar.** Al terminar un trabajo, los pendientes importantes (decisiones del owner,
   pases a `main`, revisiones manuales en paneles, arreglos propuestos sin aprobar) se cargan como
-  tareas, sin preguntar y avisando los números. Cómo: `docs/guides/tareas-en-guarnote.md`.
+  tareas en GuarNote (con el `project_id` del `AGENTS.md`), sin preguntar y avisando los números. Si el
+  MCP no responde, se anotan en `.borrador-guarnote.md`, se sigue trabajando y se avisa al owner; cuando
+  vuelve, se cargan y se borra el archivo. Cómo: `docs/guides/tareas-en-guarnote.md`.
 
 ## 6. Repos de cliente
 
@@ -137,13 +134,14 @@ No mezclar nombres, roles ni prefijos de un proyecto en otro.
   la verifica y recién entonces la entrega. En las investigaciones delegadas se indica «no descargues
   nada»; se prefiere código propio o lo ya instalado. Las excepciones son por proyecto y viven en el
   `AGENTS.md` de ese repo.
-- **Docker.** Si el proyecto usa un Docker remoto siempre encendido (`supa` en el PATH o el `AGENTS.md`
-  del repo lo dice; el del owner: `guarnold-hub/docs/docker-en-el-server.md`), se usa sin pedir permiso
-  y todo comando local del CLI de Supabase va con `supa` en vez de `supabase`.
-  El Docker de la PC (Docker Desktop) no se abre: si está cerrado, o se cae a mitad del trabajo, no se
-  lo prende ni se reintenta, porque el owner puede estar apagándolo (consume mucha RAM). Se avisa qué
-  quedó sin probar y se sigue con lo que no lo necesita. Lo que se levantó se apaga al terminar. Cuando
-  hay que experimentar con la base (probar, romper, medir), se hace en el Supabase local, nunca en la nube.
+- **Docker.** Docker corre en el server, no en la PC. Todo lo local de Supabase va con `supa`, siempre
+  (acepta los mismos argumentos que `supabase`), y se usa sin pedir permiso. Nunca `supabase start`,
+  `npx supabase <cmd>` ni `docker exec` en la PC; en CI sí se usa `supabase`, porque ahí Docker es el
+  del runner. Los accesos y límites del server están en `guarnold-hub/docs/docker-en-el-server.md`.
+  El Docker de la PC (Docker Desktop) no se abre: si está cerrado no se lo prende ni se reintenta,
+  porque consume mucha RAM. Si `supa` falla, se avisa qué quedó sin probar y se sigue con lo que no lo
+  necesita. Lo que se levantó se apaga al terminar. Cuando hay que experimentar con la base (probar,
+  romper, medir), se hace en el Supabase local, nunca en la nube.
 - **Acceso a un MCP.** Que el `.mcp.json` y el wrapper estén instalados, o que el wrapper arranque como
   proceso suelto, no es tener acceso: los servidores MCP se registran por sesión y se aprueban con
   `/mcp`. Sin acceso real, no se afirma nada sobre datos, tablas, políticas o migraciones aplicadas, y
