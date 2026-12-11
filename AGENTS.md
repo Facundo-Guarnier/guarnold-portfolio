@@ -120,7 +120,7 @@ supa test db      supa migration new <nombre>      supa stop
 - Docker que no es Supabase, accesos y límites del server: `docs/docker-en-el-server.md` del hub (cómo encontrar el hub: sección «Context»).
 - Sin acceso al server (otra máquina, otro dev): `supabase` con Docker propio funciona igual.
 - `supabase/config.toml` tiene `project_id = "cv-formatter"`: es el nombre de la carpeta del stack en el server. No se cambia.
-- Los scripts `npm run db:local*`, `test:sql` y `test:integracion` aún asumen Docker local (`docker exec`, `supabase status`): hasta adaptarlos, el stack se levanta con `supa start` y se migra con `supa db reset`. Adaptarlos es trabajo pendiente del repo.
+- Los scripts `npm run db:local*`, `test:sql` y `test:integracion` todavía asumen Docker local y ⊥ funcionan en esta PC (`docker exec`, `supabase status`): hasta adaptarlos, el stack se levanta con `supa start` y se migra con `supa db reset`. Adaptarlos es trabajo pendiente del repo.
 
 
 | Qué | Dónde / cómo |
