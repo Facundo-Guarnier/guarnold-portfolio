@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Levanta y prepara el stack LOCAL de Supabase de cv-formatter (Docker). ⊥ toca la nube.
+ * Levanta y prepara el stack LOCAL de Supabase de cv-formatter (Docker en el server, vía `supa`). ⊥ toca la nube.
  *
  *   node tools/local/preparar-stack.mjs            → levanta (si hace falta) y aplica lo pendiente
  *   node tools/local/preparar-stack.mjs --reset    → borra la base local y la reconstruye desde cero
  *
  * Qué hace, en orden:
- *   1. `supabase start` (el stack de ESTE repo: `supabase_db_cv-formatter`, puertos 5438x).
+ *   1. `supa start` (`supabase start` en CI; el stack de ESTE repo: `supabase_db_cv-formatter`, puertos 5438x).
  *   2. Las migraciones `*_plataforma_*` del repo guarnold-id (dueño de `plataforma`, la cuenta
  *      central) se LEEN de ahí, en orden de versión (⊥ se copian: dos copias divergen). Van primero:
  *      `has_app_access` las necesita.
@@ -21,13 +21,11 @@
  * `plataforma` existe, y fallaría en la primera. Acá el orden es explícito.
  */
 
-import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { ejecutarCli, ejecutarPsql } from '../scripts/stack-local.mjs';
 import {
-  CONTENEDOR_DB,
   RAIZ,
-  SUPABASE,
   URL_APP,
   USUARIO_CON_ACCESO,
   USUARIO_SIN_ACCESO,
@@ -60,23 +58,15 @@ function salir(msg) {
 
 const log = (msg) => console.log(`[db:local] ${msg}`);
 
-/** Corre un comando y tira si falla. Hereda la salida solo si `mostrar` es true. */
-function correr(cmd, args, { mostrar = false, input } = {}) {
-  const r = spawnSync(cmd, args, {
-    cwd: RAIZ,
-    encoding: 'utf8',
-    input,
-    stdio: [input !== undefined ? 'pipe' : 'ignore', mostrar ? 'inherit' : 'pipe', 'pipe'],
-  });
-  return r;
-}
+/** `DB_URL` del stack: se lee después de levantarlo. Con `psql` local va por el túnel; sin él, por el contenedor del server. */
+let DB_URL = '';
 
 /** SQL contra la base local, en UNA transacción: si falla, ⊥ queda a medias. */
 function sql(texto, { singleTransaction = true } = {}) {
-  const args = ['exec', '-i', CONTENEDOR_DB, 'psql', '-U', 'postgres', '-d', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1'];
+  const args = ['-q', '-v', 'ON_ERROR_STOP=1'];
   if (singleTransaction) args.push('--single-transaction');
   args.push('-f', '-');
-  const r = correr('docker', args, { input: texto });
+  const r = ejecutarPsql(DB_URL, { usuario: 'postgres', args, input: texto });
   if (r.status !== 0) {
     const err = (r.stderr || '').split('\n').filter((l) => /ERROR|DETAIL|HINT|FATAL/.test(l)).join('\n');
     throw new Error(err || r.stderr || 'psql falló');
@@ -86,27 +76,21 @@ function sql(texto, { singleTransaction = true } = {}) {
 
 /** Una consulta que devuelve un valor (sin encabezados). */
 function valor(consulta) {
-  const r = correr('docker', ['exec', CONTENEDOR_DB, 'psql', '-U', 'postgres', '-d', 'postgres', '-tA', '-c', consulta]);
+  const r = ejecutarPsql(DB_URL, { usuario: 'postgres', args: ['-tA', '-c', consulta] });
   if (r.status !== 0) throw new Error(r.stderr);
   return r.stdout.trim();
 }
 
 const escapar = (s) => s.replace(/'/g, "''");
 
-function asegurarDocker() {
-  const r = correr('docker', ['info', '--format', '{{.ServerVersion}}']);
-  if (r.status !== 0) salir('Docker ⊥ responde en esta PC (corre en el server). Usá `supa start` y volvé a correr este script.');
-}
-
 function levantar() {
-  log(RESET ? 'Reset: apago el stack y borro sus volúmenes…' : 'Levantando el stack (supabase start)…');
-  if (RESET) {
-    const r = correr(SUPABASE, ['stop', '--no-backup'], { mostrar: true });
-    if (r.status !== 0) salir('`supabase stop --no-backup` falló.');
-  }
-  const r = correr(SUPABASE, ['start'], { mostrar: false });
-  if (r.status !== 0) {
-    salir(`\`supabase start\` falló:\n${(r.stdout || '') + (r.stderr || '')}`.slice(0, 2000));
+  log(RESET ? 'Reset: apago el stack y borro sus volúmenes…' : 'Levantando el stack (start)…');
+  try {
+    if (RESET) ejecutarCli(['stop', '--no-backup'], { stdio: 'inherit' });
+    ejecutarCli(['start'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) {
+    const detalle = `${e.stdout || ''}${e.stderr || ''}` || e.message;
+    salir(`${RESET ? '`stop --no-backup` o ' : ''}\`start\` falló:\n${detalle}`.slice(0, 2000));
   }
 }
 
@@ -216,14 +200,14 @@ function escribirEnvLocal(stack) {
 }
 
 async function main() {
-  asegurarDocker();
   levantar();
+  const stack = leerStack();
+  DB_URL = stack.dbUrl;
   aplicarMigraciones();
   // La migración de `plataforma` fija `pgrst.db_schemas` (public, graphql_public, plataforma): sin
   // esto PostgREST responde PGRST106 «Invalid schema: cv-formatter». Solo el stack local.
-  sql(`SELECT plataforma.exponer_esquema('cv-formatter');`);
+  sql(`SELECT plataforma.exponer_esquema('cv-formatter'); NOTIFY pgrst, 'reload schema';`);
 
-  const stack = leerStack();
   const conAcceso = await asegurarCuenta(stack, USUARIO_CON_ACCESO);
   const sinAcceso = await asegurarCuenta(stack, USUARIO_SIN_ACCESO);
   prepararDatos(conAcceso, sinAcceso);

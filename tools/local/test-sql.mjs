@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Pruebas SQL de cv-formatter contra el stack LOCAL (Docker). Corre cada `supabase/tests/*.sql`
+ * Pruebas SQL de cv-formatter contra el stack LOCAL (Docker en el server). Corre cada `supabase/tests/*.sql`
  * en su propia transacción y la deshace al final: ⊥ deja nada en la base.
  *
  *   npm run test:sql            (requiere `npm run db:local` antes)
@@ -8,15 +8,26 @@
  * Las migraciones ⊥ se re-aplican acá: ya están en el stack (las pone `preparar-stack.mjs`) y
  * varias crean policies sin `IF NOT EXISTS`. Las pruebas sí asumen el esquema actual.
  */
-import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { CONTENEDOR_DB, RAIZ } from './entorno.mjs';
+import { ejecutarPsql } from '../scripts/stack-local.mjs';
+import { RAIZ, leerStack } from './entorno.mjs';
 
 const CARPETA = path.join(RAIZ, 'supabase', 'tests');
 const archivos = readdirSync(CARPETA).filter((f) => f.endsWith('.sql')).sort();
 
-const existe = spawnSync('docker', ['exec', CONTENEDOR_DB, 'psql', '-U', 'postgres', '-d', 'postgres', '-tAc', `SELECT to_regclass('"cv-formatter".profiles') IS NOT NULL`], { encoding: 'utf8' });
+// El psql va por el túnel de `supa` si hay psql local; si no, DENTRO del contenedor del server (ssh).
+let dbUrl;
+try {
+  dbUrl = leerStack().dbUrl;
+} catch {
+  console.error('[test:sql] ❌ El stack local ⊥ está corriendo (o ⊥ hay acceso al server). Corré: npm run db:local');
+  process.exit(1);
+}
+const existe = ejecutarPsql(dbUrl, {
+  usuario: 'postgres',
+  args: ['-tAc', `SELECT to_regclass('"cv-formatter".profiles') IS NOT NULL`],
+});
 if (existe.status !== 0 || existe.stdout.trim() !== 't') {
   console.error('[test:sql] ❌ El esquema cv-formatter ⊥ está en el stack local. Corré: npm run db:local');
   process.exit(1);
@@ -43,11 +54,11 @@ for (const f of archivos) {
   // Las pruebas asumen UN solo perfil (la RPC toma el primero): se vacía dentro de la transacción y el
   // ROLLBACK devuelve el perfil que dejó `db:local`. Los hijos caen por ON DELETE CASCADE.
   const script = `\\set ON_ERROR_STOP 1\nBEGIN;\n${VACIAR}\n${cuerpo}\nROLLBACK;\n`;
-  const r = spawnSync(
-    'docker',
-    ['exec', '-i', CONTENEDOR_DB, 'psql', '-U', 'postgres', '-d', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', '-'],
-    { input: script, encoding: 'utf8' },
-  );
+  const r = ejecutarPsql(dbUrl, {
+    usuario: 'postgres',
+    args: ['-q', '-v', 'ON_ERROR_STOP=1', '-f', '-'],
+    input: script,
+  });
   const salida = `${r.stdout}${r.stderr}`;
   const ok = r.status === 0 && salida.includes('OK:');
   console.log(`${ok ? '✓' : '✗'} ${f}`);

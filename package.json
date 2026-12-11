@@ -23,7 +23,7 @@
     "test:e2e": "playwright test",
     "db:local": "node tools/local/preparar-stack.mjs",
     "db:local:reset": "node tools/local/preparar-stack.mjs --reset",
-    "db:local:parar": "supabase stop",
+    "db:local:parar": "node tools/scripts/stack-local.mjs stop",
     "deploy:plan": "node tools/deploy/desplegar-supabase.mjs --plan",
     "verificar:headers": "node tools/headers/verificar-headers.mjs",
     "prepare": "husky",

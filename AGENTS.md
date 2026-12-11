@@ -130,7 +130,7 @@ supa test db      supa migration new <nombre>      supa stop
 - Docker que no es Supabase, accesos y límites del server: `docs/docker-en-el-server.md` del hub (cómo encontrar el hub: sección «Context»).
 - Sin acceso al server (otra máquina, otro dev): `supabase` con Docker propio funciona igual.
 - `supabase/config.toml` tiene `project_id = "cv-formatter"`: es el nombre de la carpeta del stack en el server. No se cambia.
-- Los scripts `npm run db:local*`, `test:sql` y `test:integracion` todavía asumen Docker local y ⊥ funcionan en esta PC (`docker exec`, `supabase status`): hasta adaptarlos, el stack se levanta con `supa start` y se migra con `supa db reset`. Adaptarlos es trabajo pendiente del repo.
+- Los scripts `npm run db:local*`, `test:sql` y `test:integracion` ya andan con el Docker del server: usan `tools/scripts/stack-local.mjs` (copia de la plantilla), que elige `supa` en la PC y `supabase` en CI, y corre `psql` dentro del contenedor por ssh si no hay `psql` local. El anfitrión sale de `STACK_SSH`, `SUPA_HOST` o del alias que `supa` ya eligió.
 
 
 | Qué | Dónde / cómo |
@@ -156,7 +156,7 @@ supa test db      supa migration new <nombre>      supa stop
 Notas:
 
 - **`--mode local` ⊥ existe**: Vite lo rechaza (choca con el postfijo `.local` de los `.env`). El modo
-  es `docker` (la convención de `tools/scripts/db-local.mjs`).
+  es `docker` (el que lee `vite --mode docker`).
 - **`db.migrations` está apagado** en `supabase/config.toml`: `plataforma` (`has_app_access`) vive en el
   repo de guarnold-id (cuenta central) y tiene que existir **antes** de las migraciones de acá.
   `tools/local/preparar-stack.mjs` lee todas las `../guarnold-id/supabase/migrations/*_plataforma_*.sql`

@@ -1,0 +1,92 @@
+import { describe, it, expect } from 'vitest'
+import {
+  elegirCli,
+  parsearEnv,
+  conexionDesdeUrl,
+  mensajeBaseCaida,
+  anfitrionDocker,
+  comandoDocker,
+  contenedorDb,
+} from './stack-local.mjs'
+
+describe('elegirCli', () => {
+  it('en CI usa supabase aunque supa exista', () => {
+    expect(elegirCli({ env: { CI: 'true' }, tieneSupa: true })).toBe('supabase')
+  })
+  it('SUPABASE_CLI=supabase fuerza supabase', () => {
+    expect(elegirCli({ env: { SUPABASE_CLI: 'supabase' }, tieneSupa: true })).toBe('supabase')
+  })
+  it('con supa en el PATH usa supa', () => {
+    expect(elegirCli({ env: {}, tieneSupa: true })).toBe('supa')
+  })
+  it('sin supa usa supabase', () => {
+    expect(elegirCli({ env: {}, tieneSupa: false })).toBe('supabase')
+  })
+  it('CI gana sobre SUPABASE_CLI=supa', () => {
+    expect(elegirCli({ env: { CI: '1', SUPABASE_CLI: 'supa' }, tieneSupa: true })).toBe('supabase')
+  })
+})
+
+describe('parsearEnv', () => {
+  it('lee claves con y sin comillas', () => {
+    const r = parsearEnv('API_URL="http://127.0.0.1:54321"\nDB_URL=postgresql://a:b@127.0.0.1:54322/postgres\n')
+    expect(r.API_URL).toBe('http://127.0.0.1:54321')
+    expect(r.DB_URL).toBe('postgresql://a:b@127.0.0.1:54322/postgres')
+  })
+})
+
+describe('conexionDesdeUrl', () => {
+  it('separa host, puerto y permite cambiar usuario y base', () => {
+    const c = conexionDesdeUrl('postgresql://postgres:postgres@127.0.0.1:54322/postgres', {
+      usuario: 'supabase_admin',
+      base: 'otra',
+    })
+    expect(c).toMatchObject({ host: '127.0.0.1', port: '54322', usuario: 'supabase_admin', base: 'otra' })
+  })
+})
+
+describe('mensajes', () => {
+  it('piden supa start y no Docker Desktop', () => {
+    expect(mensajeBaseCaida()).toContain('supa start')
+    expect(mensajeBaseCaida()).not.toMatch(/Docker Desktop|supabase start/)
+  })
+})
+
+describe('anfitrionDocker', () => {
+  const sinCache = () => null
+  it('STACK_SSH gana sobre SUPA_HOST y sobre el cache de supa', () => {
+    const env = { STACK_SSH: 'uno', SUPA_HOST: 'dos' }
+    expect(anfitrionDocker({ env, leerCache: () => 'tres' })).toBe('uno')
+  })
+  it('SUPA_HOST gana sobre el cache', () => {
+    expect(anfitrionDocker({ env: { SUPA_HOST: 'dos' }, leerCache: () => 'tres' })).toBe('dos')
+  })
+  it('sin variables usa el alias que dejo supa', () => {
+    expect(anfitrionDocker({ env: {}, leerCache: () => 'tres\n' })).toBe('tres')
+  })
+  it('sin nada no hay anfitrion (Docker local o CI)', () => {
+    expect(anfitrionDocker({ env: {}, leerCache: sinCache })).toBeNull()
+  })
+  it('rechaza un valor que no es un alias (no se cuela a ssh)', () => {
+    expect(anfitrionDocker({ env: { STACK_SSH: '-oProxyCommand=x' }, leerCache: sinCache })).toBeNull()
+    expect(anfitrionDocker({ env: { STACK_SSH: 'a b' }, leerCache: sinCache })).toBeNull()
+  })
+})
+
+describe('comandoDocker', () => {
+  it('sin anfitrion es docker local', () => {
+    expect(comandoDocker(['ps'], null)).toEqual(['docker', ['ps']])
+  })
+  it('con anfitrion va por ssh y cita cada argumento', () => {
+    const [cmd, args] = comandoDocker(['exec', 'c', 'psql', '-c', "select 'a b'"], 'alias')
+    expect(cmd).toBe('ssh')
+    expect(args.slice(0, 5)).toEqual(['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', 'alias'])
+    expect(args[5]).toBe(`'docker' 'exec' 'c' 'psql' '-c' 'select '\\''a b'\\'''`)
+  })
+})
+
+describe('contenedorDb', () => {
+  it('es el nombre que levanta el CLI', () => {
+    expect(contenedorDb('guarnote')).toBe('supabase_db_guarnote')
+  })
+})

@@ -1,16 +1,13 @@
 /**
- * Constantes del stack LOCAL de cv-formatter (Docker). Las leen el preparador, los tests de
+ * Constantes del stack LOCAL de cv-formatter (Docker en el server, por `supa`). Las leen el preparador, los tests de
  * integración y el E2E. ⊥ son credenciales reales: son cuentas de prueba de la base local, y el
  * stack ⊥ es accesible desde afuera de la máquina.
  *
  * 🔗 AGENTS.md («Desarrollo local»).
  */
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-/** En Windows el CLI es `supabase.exe` (sin `shell`: el shell ⊥ escapa los argumentos). */
-export const SUPABASE = process.platform === 'win32' ? 'supabase.exe' : 'supabase';
+import { entornoSupabase } from '../scripts/stack-local.mjs';
 
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -40,30 +37,26 @@ export const USUARIO_SIN_ACCESO = {
 export const SECRETO_TOTP_LOCAL = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 
 /**
- * Lee las URLs y claves del stack levantado (`supabase status -o env`). ⊥ se hardcodean: el
- * puerto sale de config.toml y la clave de la instancia local. Tira si el stack ⊥ está corriendo.
+ * Lee las URLs y claves del stack levantado (`status -o env`, por `supa` en la PC o `supabase` en CI).
+ * ⊥ se hardcodean: el puerto sale de config.toml y la clave de la instancia local. Tira si el stack
+ * ⊥ está corriendo.
  */
 export function leerStack() {
-  let salida;
+  let env;
   try {
-    salida = execFileSync(SUPABASE, ['status', '-o', 'env'], {
-      cwd: RAIZ,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    env = entornoSupabase();
   } catch (e) {
     throw new Error(
       'El stack local de cv-formatter ⊥ está corriendo. Levantalo con: npm run db:local',
       { cause: e },
     );
   }
-  const leer = (clave) => (salida.match(new RegExp(`^${clave}="?([^"\\r\\n]+)"?`, 'm')) || [])[1];
-  const apiUrl = leer('API_URL');
-  const anonKey = leer('ANON_KEY');
-  const serviceKey = leer('SERVICE_ROLE_KEY');
-  const dbUrl = leer('DB_URL');
+  const apiUrl = env.API_URL;
+  const anonKey = env.ANON_KEY;
+  const serviceKey = env.SERVICE_ROLE_KEY;
+  const dbUrl = env.DB_URL;
   if (!apiUrl || !anonKey || !serviceKey || !dbUrl) {
-    throw new Error('`supabase status -o env` ⊥ devolvió API_URL / ANON_KEY / SERVICE_ROLE_KEY / DB_URL.');
+    throw new Error('`status -o env` ⊥ devolvió API_URL / ANON_KEY / SERVICE_ROLE_KEY / DB_URL.');
   }
   return { apiUrl, anonKey, serviceKey, dbUrl };
 }

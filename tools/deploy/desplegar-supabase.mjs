@@ -18,7 +18,9 @@
  *   SUPABASE_PROD_REF       ref del proyecto
  *   SUPABASE_DEPLOY_DB=docker:<contenedor>   SOLO para probar contra la base local: usa `psql`
  *                   dentro del contenedor en vez de la API. Secretos y functions se saltean a los
- *                   gritos (⊥ hay API local para eso).
+ *                   gritos (⊥ hay API local para eso). El contenedor puede estar en el server Docker:
+ *                   con `STACK_SSH`/`SUPA_HOST` (o el alias que `supa` ya eligió) el `docker exec` va
+ *                   por ssh. Sin anfitrión (o en CI), `docker` local.
  *
  * Sale con 1 ante cualquier cosa que impida desplegar. Un paso que ⊥ corrió se dice: ⊥ es verde.
  */
@@ -26,6 +28,7 @@
 import { readFileSync, existsSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { anfitrionDocker, comandoDocker } from "../scripts/stack-local.mjs";
 import {
   leerMigracionesLocales,
   planificarMigraciones,
@@ -107,23 +110,14 @@ function consultarDocker(sql, { soloLectura }) {
   const envuelto = soloLectura
     ? `SET default_transaction_read_only = on; SELECT coalesce(jsonb_agg(t), '[]'::jsonb) FROM (${sql.replace(/;\s*$/, "")}) t`
     : sql;
-  const r = spawnSync(
-    "docker",
-    [
-      "exec",
-      "-i",
-      DB_LOCAL,
-      "psql",
-      "-U",
-      "postgres",
-      "-tA",
-      "-v",
-      "ON_ERROR_STOP=1",
-      "-c",
-      envuelto,
-    ],
-    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+  // Con el Docker en el server (`supa`), el `docker exec` va por ssh. En CI, `docker` local.
+  // `-c` (⊥ `-f -`): un solo mensaje simple = una transacción. `comandoDocker` cita cada argumento
+  // para el shell remoto, así el SQL llega intacto por ssh.
+  const [cmd, cmdArgs] = comandoDocker(
+    ["exec", "-i", DB_LOCAL, "psql", "-U", "postgres", "-tA", "-v", "ON_ERROR_STOP=1", "-c", envuelto],
+    process.env.CI ? null : anfitrionDocker(),
   );
+  const r = spawnSync(cmd, cmdArgs, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(`psql: ${(r.stderr || r.stdout).trim().slice(0, 2000)}`);
   if (!soloLectura) return [];
   // `-tA`: una línea `SET` y después el resultado en una sola línea (jsonb, a diferencia de
