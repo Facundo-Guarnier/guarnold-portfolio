@@ -1,28 +1,23 @@
 # Instrucciones para GitHub Copilot - Guarnold Portfolio
 
-## Contexto del Proyecto
+Las reglas de este repo viven en `AGENTS.md`: leelo entero antes de empezar. Si algo de este archivo lo contradice, gana `AGENTS.md`.
 
-Este es un Portafolio Personal profesional ("Guarnold") construido con React, TypeScript y Vite.
+Lo que más se rompe:
 
-**Filosofía de Diseño:** "Material You" (Google Material Design 3). El sistema se basa en colores dinámicos generados a partir de una semilla, utilizando `@material/material-color-utilities`. La interfaz debe sentirse orgánica, con bordes redondeados, uso intensivo de `bg-surface`/`text-onSurface` y layouts tipo "Bento Grid".
+- **Tareas:** van en GuarNote con el `project_id` que declara `AGENTS.md` (sección «Tareas → GuarNote»). Esta herramienta no tiene el MCP `guarnote`: no cargues tareas, devolvé los pendientes en tu respuesta. No se crean `TODO.md` ni `.agents/tasks/`.
+- **Supabase local:** Docker corre en el server, no en esta PC. Se usa `supa <cmd>` (mismos argumentos que `supabase`). Nunca `supabase start`, `npx supabase`, `docker exec` ni Docker Desktop. El deploy a prod lo hace el CI, no `supabase db push`.
+- **Git:** commits en `dev`, `main` solo por PR que autoriza el owner. El PR se abre solo cuando el owner pide el merge y lo siguiente es mergearlo. Nunca `--no-verify`.
+- **Listo** = build, lint y tests ejecutados de verdad.
 
-**Estado Actual:** Transición de datos hardcodeados a datos dinámicos provenientes de **Supabase**.
+## Contexto del proyecto
 
-**Importante:** El diseño es **Mobile-First**. Todo componente debe ser responsivo usando clases de Tailwind.
+Portafolio personal ("Guarnold") con React, TypeScript, Vite y Supabase. Filosofía de diseño: "Material You" (Material Design 3), con colores dinámicos generados desde una semilla con `@material/material-color-utilities`, bordes redondeados y layouts tipo "Bento Grid". **Mobile-First**: todo componente responsivo con clases de Tailwind.
 
----
+### Comunicación con el usuario
 
-## Reglas OBLIGATORIAS (NO NEGOCIABLES)
+No uses comandos de terminal para mostrar mensajes al usuario (`Write-Host`, `echo`, etc.): comunicalo en el chat. La terminal es solo para comandos que modifiquen el sistema.
 
-### 0. Comunicación con el Usuario
-
-**NUNCA** uses comandos de terminal para mostrar mensajes al usuario (como `Write-Host`, `echo`, etc.).
-
-**SIEMPRE** comunica la información directamente en el chat.
-
-**Razón:** Los mensajes en terminal generan ruido innecesario. La terminal es solo para ejecutar comandos que modifiquen el sistema.
-
-**EXCEPCIÓN:** Al finalizar CADA respuesta, ejecutá el siguiente comando para llevar registro:
+**Excepción:** al finalizar CADA respuesta, ejecutá el siguiente comando para llevar registro:
 
 ```powershell
 echo "✅ Fin de la respuesta"
@@ -30,133 +25,29 @@ echo "✅ Fin de la respuesta"
 
 esto es con el objetivo de llevar un registro de cuándo finaliza cada respuesta generada.
 
----
+### Estilos
 
-### 1. Uso de MCP (Model Context Protocol) para Supabase
+- No uses colores hex arbitrarios ni `bg-blue-500` salvo hack visual estricto (como el Navbar).
+- Usá las variables semánticas de Tailwind: `bg-background`, `bg-surface`, `bg-surface-variant`, `text-onBackground`, `text-onSurface`, `text-primary`.
+- Clases condicionales con `cn()` (clsx + tailwind-merge).
 
-**REGLA CRÍTICA:** Para TODAS las operaciones con Supabase (migraciones, edge functions, logs, etc.), **SIEMPRE usar las herramientas MCP de Supabase**, NUNCA comandos de terminal.
+### Componentes
 
-#### **PROHIBIDO**
+Agnósticos a los datos: reciben `props` que coinciden con las interfaces de TypeScript de la DB (`ProjectCard`, `BentoGrid`, etc.). No hardcodees texto dentro de componentes visuales.
 
-```powershell
-# ❌ INCORRECTO - NO usar comandos de terminal para Supabase
-npx supabase functions deploy get-shopify-discounts
-supabase db push
-supabase migration new
-```
+### Fetching de datos
 
-#### **OBLIGATORIO**
+Hook propio o `useEffect` en las páginas, con estados de Loading (skeletons) y Error (UI de fallback); no bloquear el render inicial.
 
-```typescript
-// ✅ CORRECTO - Usar herramientas MCP de Supabase
-mcp_supabase - tril_deploy_edge_function;
-mcp_supabase - tril_apply_migration;
-mcp_supabase - tril_get_logs;
-mcp_supabase - tril_execute_sql;
-```
+### Routing
 
-**Razón:** Las herramientas MCP garantizan:
+`BrowserRouter` (los enlaces viejos `#/` se reescriben antes de montar). `<Link>` para navegación interna; `<a target="_blank" rel="noopener noreferrer">` para externos. El Navbar tiene lógica de scroll (`isScrolled`): respetala.
 
-- Manejo correcto de credenciales
-- Sincronización con el proyecto activo
-- Logging y debugging apropiados
-- Consistencia en el flujo de trabajo
+## Checklist antes de dar una tarea por finalizada
 
-**Herramientas MCP disponibles para Supabase:**
-
-- `mcp_supabase-tril_apply_migration` - Aplicar migraciones SQL
-- `mcp_supabase-tril_deploy_edge_function` - Desplegar edge functions
-- `mcp_supabase-tril_execute_sql` - Ejecutar SQL directo
-- `mcp_supabase-tril_get_logs` - Obtener logs (api, postgres, edge-function, etc.)
-- `mcp_supabase-tril_list_migrations` - Listar migraciones
-- `mcp_supabase-tril_list_tables` - Listar tablas
-- `mcp_supabase-tril_get_advisors` - Obtener avisos de seguridad/performance
-
----
-
-### 2. Estilos y Material Tailwind V3
-
-**FILOSOFÍA DE ESTILOS:**
-No uses colores hex arbitraios (ej. `#333` o `bg-blue-500`) a menos que sea estrictamente necesario para un hack visual (como el Navbar).
-
-**REGLAS:**
-
-1.  **Colores Semánticos:** Usa SIEMPRE las variables CSS configuradas en Tailwind:
-    - `bg-background`, `bg-surface`, `bg-surface-variant`
-    - `text-onBackground`, `text-onSurface`, `text-primary`
-2.  **Componentes:** Usa los componentes de `@material-tailwind/react` (Card, Button, Chip) como base.
-3.  **Clases Dinámicas:** Usa la utilidad `cn()` (clsx + tailwind-merge) para clases condicionales.
-
-```tsx
-// ❌ INCORRECTO - Colores hardcodeados
-<div className="bg-gray-100 text-black p-4 rounded">...</div>
-
-// ✅ CORRECTO - Variables del Sistema Material You
-<div className={cn("bg-surface text-onSurface p-4 rounded-xl", className)}>...</div>
-```
-
----
-
-### 3. Componentes React - Reutilización
-
-**FILOSOFÍA:** Los componentes deben ser agnósticos a los datos. Reciben `props` que coinciden con las interfaces de TypeScript de la DB.
-
-#### **Patrones a seguir**
-
-- **ProjectCard.tsx:** Debe aceptar una prop `project` que coincida con la definición de la tabla `projects`. Maneja estados como "Live", "WIP" automáticamente.
-- **TimelineItem.tsx:** Debe ser genérico para mostrar tanto "Educación" como "Trabajo" basado en un campo `type`.
-- **BentoGrid.tsx:** Debe iterar sobre una lista de proyectos y asignar clases de `row-span` o `col-span` basado en el campo `size` de la base de datos.
-
-**NUNCA** hardcodees texto dentro de los componentes visuales. Pásalo como prop o extráelo de la DB.
-
----
-
-### 4. Fetching de Datos (Supabase Integration)
-
-**PATRÓN OBLIGATORIO:**
-
-1.  Crea un hook personalizado o usa `useEffect` en las páginas (`Home.tsx`, `Trajectory.tsx`, `Projects.tsx`).
-2.  Maneja los estados de **Loading** (con esqueletos/skeletons) y **Error** (con UI de fallback).
-3.  No bloquees el renderizado inicial.
-
-```tsx
-// ✅ CORRECTO - Patrón de Fetching Básico
-const [projects, setProjects] = useState<Project[]>([]);
-const [loading, setLoading] = useState(true);
-
-useEffect(() => {
-  const fetchProjects = async () => {
-    const { data, error } = await supabase
-      .from("projects")
-      .select("*")
-      .order("display_order", { ascending: true });
-
-    if (!error && data) setProjects(data);
-    setLoading(false);
-  };
-  fetchProjects();
-}, []);
-```
-
----
-
-### 5. Routing y Navegación
-
-**Contexto:** Estamos usando `HashRouter` para compatibilidad con entornos de preview.
-
-- Usa `<Link to="...">` para navegación interna.
-- Usa `<a>` para enlaces externos (siempre con `target="_blank" rel="noopener noreferrer"`).
-- El Navbar tiene lógica de scroll (`isScrolled`). Respétala al modificar el layout.
-
----
-
-## Checklist de Desarrollo
-
-Antes de dar una tarea por finalizada, verifica:
-
-- [ ] **Data Fetching:** ¿La información viene de Supabase y no de un archivo JSON local?
-- [ ] **Tipado:** ¿Las interfaces de TypeScript coinciden con las tablas de Supabase?
-- [ ] **Theme:** ¿Se respetan los colores `primary`, `surface` y `background`?
-- [ ] **Responsive:** ¿El grid/timeline se ve bien en móvil (columna única)?
-- [ ] **Assets:** ¿Las imágenes tienen fallback (placeholder) si la URL de la DB falla?
-- [ ] **Clean Code:** ¿Se eliminaron console.logs y código muerto?
+- [ ] Los datos vienen de Supabase (el YAML local es solo respaldo)
+- [ ] Las interfaces de TypeScript coinciden con las tablas
+- [ ] Se respetan los colores `primary`, `surface` y `background`
+- [ ] Se ve bien en móvil (columna única)
+- [ ] Las imágenes tienen fallback si la URL de la DB falla
+- [ ] Sin `console.log` ni código muerto
