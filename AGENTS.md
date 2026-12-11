@@ -81,6 +81,16 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
 - What this project does → `README.md` here.
 - Tareas y pendientes: ver la sección «Tareas → GuarNote» más abajo.
 
+## Convenciones de diseño y código
+
+- **Diseño:** «Material You» (Material Design 3): colores dinámicos generados desde una semilla con `@material/material-color-utilities`, bordes redondeados y layouts tipo «Bento Grid». **Mobile-First**: todo componente responsivo con clases de Tailwind.
+- **Estilos:** sin colores hex arbitrarios ni `bg-blue-500` salvo hack visual estricto (como el Navbar). Variables semánticas de Tailwind: `bg-background`, `bg-surface`, `bg-surface-variant`, `text-onBackground`, `text-onSurface`, `text-primary`. Clases condicionales con `cn()` (clsx + tailwind-merge).
+- **Componentes:** agnósticos a los datos: reciben `props` que coinciden con las interfaces de TypeScript de la DB (`ProjectCard`, `BentoGrid`, etc.). Sin texto hardcodeado en componentes visuales.
+- **Fetching:** hook propio o `useEffect` en las páginas, con estados de Loading (skeletons) y Error (UI de fallback); no bloquear el render inicial.
+- **Routing:** `BrowserRouter` (los enlaces viejos `#/` se reescriben antes de montar). `<Link>` para navegación interna; `<a target="_blank" rel="noopener noreferrer">` para externos. El Navbar tiene lógica de scroll (`isScrolled`): respetarla.
+- Comunicar en el chat, no con comandos de terminal (`Write-Host`, `echo`).
+- **Checklist antes de dar una tarea por finalizada:** los datos vienen de Supabase (el YAML local es solo respaldo) · las interfaces de TypeScript coinciden con las tablas · se respetan los colores `primary`, `surface` y `background` · se ve bien en móvil (columna única) · las imágenes tienen fallback si la URL de la DB falla · sin `console.log` ni código muerto.
+
 ## Tareas → GuarNote
 
 Proyecto en GuarNote: Portafolio
