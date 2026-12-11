@@ -6,13 +6,13 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
 **Stack:** React 19 + Vite + TypeScript + Tailwind (compilado) + Supabase
 **Owner:** Personal
 
-> ⚠️ Full methodology ⊥ installed here yet. Template: `guarnold-hub/base-proyectos/`.
-> Until then, this file + `README.md` are the whole context of this repo.
+> La metodología está instalada en parte: hay skills en `.claude/skills/` y `.agents/skills/` y guías en `docs/`.
+> Plantilla completa: `guarnold-hub/base-proyectos/`. Este archivo y `README.md` son el contexto propio del repo.
 
 ## Hard rules (non-negotiable)
 
 - El agente commitea en `dev` con pathspec y **no** pushea (ni `main` ni `dev`) salvo que el owner lo pida o el flujo lo necesite; el owner pushea por su cuenta: no se le recuerda, y antes de afirmar `ahead`/`behind` se hace `git fetch`. `main` está protegido: entra por PR desde `dev`.
-- El PR de `dev` a `main` se abre recién cuando el owner pide el merge (un PR abierto dispara Actions en cada push a `dev`); el merge lo autoriza el owner para ese PR puntual, la autorización no se extiende al siguiente. Detalle: docs/reglas-de-trabajo.md.
+- El PR de `dev` a `main` se abre solo cuando el owner pide el merge y lo siguiente es mergearlo. Un PR abierto corre GitHub Actions en cada push a `dev` y los minutos son limitados: un PR que queda esperando los gasta sin motivo. No se abre «para ir adelantando» ni «para que quede listo». El merge lo autoriza el owner para ese PR puntual; la autorización no se extiende al siguiente. Detalle: docs/reglas-de-trabajo.md.
 - Branches: `main` = stable/prod · `dev` = daily work (default). ⊥ commit straight to `main`.
 - Trabajo con varios agentes (subagentes, verificación): `docs/principles/trabajo-con-varios-agentes.md`.
 - **Done = all 3, actually run (⊥ assumed):** build clean · lint clean (where configured) · tests green (where they exist).
@@ -27,7 +27,7 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
   policies). ⊥ renombrar: la base es compartida y el nombre quedó en prod. El nombre del repo es el único
   que cambió.
 - **Prod deploy = the CI** (`.github/workflows/desplegar-supabase.yml`, on merge to `main`): ⊥ `supabase db push`, ⊥ by hand.
-  Config: `supabase/despliegue.json`. Plan locally: `SUPABASE_DEPLOY_DB=docker:supabase_db_guarnote node tools/deploy/desplegar-supabase.mjs --plan`.
+  Config: `supabase/despliegue.json`. El modo de prueba contra una base local (`SUPABASE_DEPLOY_DB=docker:<contenedor>`) usa `docker exec` en esta PC y no sirve: el Docker está en el server. Planear el despliegue se hace en CI.
   Migrations = `<14 digits>_<name>.sql`. The first one is `20260115000436_…`: that is the version prod has it
   registered under (⊥ compared against prod's SQL — no access).
 - Access per app: `"cv-formatter".estado_editor()` (`si` | `sin_acceso` | `sin_2fa`) + `SinAcceso` / `Sin2FA`
@@ -79,9 +79,49 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
 - Owner's generic rules: `D:/Repositorios_GitHub/guarnold-hub/.claude/memory/` → start at `MEMORY.md`.
   Path ⊥ exists (other machine / external dev) → skip it, this file stands alone.
 - What this project does → `README.md` here.
-- Tasks, pendings, day-to-day state → **GuarNote**, via its MCP `guarnote` (configured at user level). ⊥ `TODO.md` of pendings, ⊥ files in `.agents/tasks/`. GuarNote project: `list_projects` by this repo's name; not found → ask the owner, ⊥ create it. MCP unavailable → tell the owner, ⊥ write the task to a file. Format, states & flow: `docs/guides/tareas-en-guarnote.md`.
+- Tareas y pendientes: ver la sección «Tareas → GuarNote» más abajo.
+
+## Tareas → GuarNote
+
+Proyecto en GuarNote: Portafolio
+`project_id`: `29e84736-1d5d-4f7a-a2dc-3cbe68ba39a2`
+
+Las tareas, los pendientes y su estado viven en GuarNote y se leen y escriben con su MCP (`mcp__guarnote__*`). No se crean `TODO.md` de pendientes ni archivos en `.agents/tasks/` (los que haya son historial de solo lectura).
+
+Cómo se usa:
+1. El `project_id` de arriba se pasa en **cada** llamada (`list_tasks`, `get_task`, `create_task`, `update_task`, `add_task_comment`). El token cubre toda la cuenta: sin `project_id` la llamada falla. Si el id no sirve, `list_projects` y buscar el título exacto.
+2. Los estados son `planning`, `todo`, `doing`, `qa`, `done` y `canceled`. `in_progress`, `partial` y `blocked` no son estados: son el prefijo del comentario que se agrega en cada transición.
+3. El número lo asigna la base. `#2026-0123` es `task_number: 123`.
+
+Quién carga: la sesión principal. Un subagente no carga tareas por su cuenta: devuelve los pendientes en su informe. Solo lo hace si el pedido se lo indica y trae el `project_id`.
+
+Si el MCP no responde: anotar en `.borrador-guarnote.md` (excluido en `.git/info/exclude`), seguir trabajando y avisar al owner. Cuando vuelve, se cargan las tareas y se borra el archivo.
+
+Al cerrar un trabajo, los pendientes importantes se cargan con `create_task` sin preguntar y se avisan los números.
+
+Formato, estados y flujo completos: `docs/guides/tareas-en-guarnote.md` (si el repo no la tiene, está en `base-proyectos/docs/guides/` del hub).
 
 ## Desarrollo local
+
+### Base local: Docker corre en el server, no en esta PC
+
+Docker Desktop no se usa ni se prende. Todo lo local de Supabase se corre con `supa`, que acepta los mismos argumentos que `supabase`:
+
+```
+supa start        supa status        supa db reset
+supa test db      supa migration new <nombre>      supa stop
+```
+
+`supa` copia `supabase/` al server, corre el CLI allá y abre túneles, así que `127.0.0.1` y los `.env` siguen igual. Elige solo el acceso SSH. Usarlo no requiere permiso.
+
+- Nunca `supabase start`, `npx supabase <cmd>` ni `docker exec` en esta PC: fallan o le hablan a un Docker que no existe. En CI sí se usa `supabase`: ahí Docker es el del runner.
+- `Permission denied (publickey)` no es el server caído: es la clave. No se tocan claves; se avisa al owner.
+- Un stack sin uso se apaga solo a las 2 h y conserva los datos: `supa start` de nuevo.
+- Docker que no es Supabase, accesos y límites del server: `docs/docker-en-el-server.md` del hub (cómo encontrar el hub: sección «Context»).
+- Sin acceso al server (otra máquina, otro dev): `supabase` con Docker propio funciona igual.
+- `supabase/config.toml` tiene `project_id = "cv-formatter"`: es el nombre de la carpeta del stack en el server. No se cambia.
+- Los scripts `npm run db:local*`, `test:sql` y `test:integracion` aún asumen Docker local (`docker exec`, `supabase status`): hasta adaptarlos, el stack se levanta con `supa start` y se migra con `supa db reset`. Adaptarlos es trabajo pendiente del repo.
+
 
 | Qué | Dónde / cómo |
 |---|---|
@@ -89,15 +129,15 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
 | Base compartida (dev, lo local ⊥ apunta a prod) | `npm run dev` (3001) lee `.env.development`: base de guarnold-id (`127.0.0.1:54391`, esquema `cv-formatter`). Previo: `npm run db:compartido` en `../guarnold-id` |
 | Cuenta local (Guarnold ID en `localhost:5170`) | `npm run dev:cuenta` (modo `cuentalocal`, `.env.cuentalocal`) + `npm run dev` en `../guarnold-id` |
 | Puerto de la app con stack local | **5177** (`npm run dev:docker` → `vite --mode docker`) |
-| E2E del portfolio | **3001**, con Supabase falso por variables de entorno (sin Docker) |
+| E2E del portfolio | **3001**, con Supabase falso por variables de entorno (sin base local) |
 | E2E del CV | **5177**, `vite --mode docker` contra el stack local (necesita `db:local`) |
 | Stack Supabase local (bloque 54380-54389, `guarnold-hub/PUERTOS.md`) | API **54381** · DB **54382** · shadow **54380** · Studio **54383** · SMTP (inbucket) **54384** · pooler **54389** (apagado) · analytics **54387** (apagado) |
-| Levantar + migrar | `npm run db:local` (idempotente). Con base limpia: `npm run db:local:reset` |
-| Parar el stack | `npm run db:local:parar` |
+| Levantar + migrar | `supa start` (el script `npm run db:local` aún asume Docker local; ver nota arriba). Con base limpia: `supa db reset` |
+| Parar el stack | `supa stop` |
 | Config de la app | `.env.docker.local`, **generado** por `db:local` (gitignoreado). Plantilla: `.env.docker.local.example` |
 | Cuenta CON acceso | `con-acceso@ejemplo.com` / `cv-local-1234` (`tools/local/entorno.mjs`) |
 | Cuenta SIN acceso | `sin-acceso@ejemplo.com` / `cv-local-1234` |
-| Unitarios (portfolio + CV + tools) | `npm test` (⊥ necesita Docker) |
+| Unitarios (portfolio + CV + tools) | `npm test` (⊥ necesita base local) |
 | Pruebas SQL | `npm run test:sql` |
 | Integración (PostgREST + RLS real) | `npm run test:integracion` |
 | E2E (Playwright, dos servidores) | `npm run test:e2e` |

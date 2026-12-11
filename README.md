@@ -24,7 +24,7 @@ editor puede importar.
 
 - Node.js 20 o superior
 - npm 10 o superior
-- Para el stack local de base de datos: Docker y el CLI de Supabase
+- Para el stack local de base de datos: el comando `supa` (Docker corre en el server, no en esta PC; ver `AGENTS.md`, «Base local»). Sin acceso al server, el CLI de Supabase con Docker propio
 
 ## Instalación
 
@@ -43,18 +43,19 @@ npm run dev:docker   # http://localhost:5177 (stack local propio de este repo, `
 Para trabajar contra una base local hace falta levantar el stack primero:
 
 ```bash
-npm run db:local          # levanta Supabase en Docker y aplica las migraciones
-npm run db:local:parar    # lo apaga
+supa start                # levanta Supabase en el server (túneles a 127.0.0.1)
+supa stop                 # lo apaga
+supa db reset             # base limpia con las migraciones
 ```
 
-`db:local` escribe `.env.docker.local`, que es la configuración del modo `docker`. Las cuentas de
+`npm run db:local` escribe `.env.docker.local`, que es la configuración del modo `docker`. Las cuentas de
 prueba de la base local están en `AGENTS.md`.
 
 ## Pruebas
 
 ```bash
 npm run typecheck          # TypeScript sin emitir archivos
-npm test                   # unitarios: portfolio, CV y herramientas (no necesita Docker)
+npm test                   # unitarios: portfolio, CV y herramientas (no necesita base local)
 npm run test:sql           # pruebas SQL sobre el stack local
 npm run test:integracion   # PostgREST y RLS sobre el stack local
 npm run test:e2e           # Playwright: portfolio (puerto 3001) y CV (puerto 5177)

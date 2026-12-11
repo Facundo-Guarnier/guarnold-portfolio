@@ -95,7 +95,7 @@ const escapar = (s) => s.replace(/'/g, "''");
 
 function asegurarDocker() {
   const r = correr('docker', ['info', '--format', '{{.ServerVersion}}']);
-  if (r.status !== 0) salir('Docker ⊥ está corriendo. Abrí Docker Desktop y volvé a correr este script.');
+  if (r.status !== 0) salir('Docker ⊥ responde en esta PC (corre en el server). Usá `supa start` y volvé a correr este script.');
 }
 
 function levantar() {
