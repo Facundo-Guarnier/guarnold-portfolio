@@ -19,7 +19,7 @@ Ejecutar los checks de integración locales secuencialmente para replicar el wor
    `node scripts/run-lint-staged.mjs`
 2. **React Doctor Audit**:
    `npx react-doctor@latest --fail-on error --offline`
-3. **RLS Tests** (con `supa` en el PATH: `supa start`, el Docker del server está siempre arriba; si no, preguntar si Docker local está iniciado, ⊥ prenderlo):
+3. **RLS Tests** (la base local va con `supa start`: el Docker del server está siempre arriba y no se prende Docker en la PC; sin acceso al server, preguntar si hay un Docker propio iniciado):
    `vitest run tests/rls`
 4. **E2E Tests** (Preguntar si la app está corriendo):
    `npx playwright test`

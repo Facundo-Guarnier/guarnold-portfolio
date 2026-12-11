@@ -22,7 +22,7 @@ Un borrador que quedó ahí = un cambio que se creyó aplicado y ⊥ lo está. V
 Si la app está **en uso** (o el proyecto es compartido con una que lo está), **este workflow ⊥
 aplica**: ⊥ `apply_migration` contra la nube. El camino es:
 
-1. Escribir el borrador (igual que abajo, paso 1) y probarlo en el **stack efímero de Docker** (`supa start` / `supa db reset` si Docker está en el server).
+1. Escribir el borrador (igual que abajo, paso 1) y probarlo en el **stack efímero de Docker** (`supa start` / `supa db reset`; con un Docker propio, `supabase`).
 2. `node tools/deploy/promover-migracion.mjs <desc>` → pasa a `migrations/` con la hora UTC.
 3. Commit. La aplica **el CI** cuando llega a `main` (`desplegar-supabase.yml`).
 

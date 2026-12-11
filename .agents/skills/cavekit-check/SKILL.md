@@ -11,9 +11,9 @@ Es un diagnóstico puro: informa las violaciones y no escribe nada, ni en el rep
 ## Carga
 
 1. Leé `SPEC.md`.
-2. Tareas del proyecto en GuarNote: `list_tasks` (filtrando por `status` según el control) y
-   `get_task` de cada una que se vaya a revisar. Si el MCP no está disponible, hacé solo los controles
-   de §V e §I y decí que el de tareas no se pudo correr.
+2. Tareas del proyecto en GuarNote: `list_tasks` (con el `project_id` del `AGENTS.md` del repo, y filtrando por `status` real según el control) y
+   `get_task` de cada una que se vaya a revisar. Si el MCP no responde, hacé solo los controles
+   de §V e §I, decí que el de tareas no se pudo correr y avisá al owner.
 3. Interpretá los argumentos de la invocación:
    - `§V`: revisa los invariantes globales (es el valor por defecto).
    - `§I`: revisa las interfaces.

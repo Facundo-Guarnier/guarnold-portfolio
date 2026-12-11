@@ -76,8 +76,9 @@ in_progress — empieza <qué>
 partial — hecho: <X>; falta: <Y>
 done — cerró <qué>
 ```
-Estados: `todo`, `in_progress`, `partial`, `blocked`, `done`. Los comentarios solo se agregan: nunca
-se reescribe uno anterior. Correspondencia con el `status` de GuarNote:
+Prefijos de comentario: `todo`, `in_progress`, `partial`, `blocked`, `done`. No son el `status` de GuarNote
+(que es `planning|todo|doing|qa|done|canceled`). Los comentarios solo se agregan: nunca
+se reescribe uno anterior. Correspondencia con el `status`:
 `docs/guides/tareas-en-guarnote.md`.
 
 **Interface**:

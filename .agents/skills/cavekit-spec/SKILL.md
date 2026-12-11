@@ -13,9 +13,10 @@ Antes de escribir, cargá la skill `cavekit-spec-encoding` (la gramática compri
 para el `content` de una tarea) y leé `docs/guides/tareas-en-guarnote.md` §«Formato de una tarea»:
 ahí está dónde va cada sección (§R, §V, §P, §A, §B, notas, §S).
 
-Precondición: el MCP `guarnote` está disponible y autenticado, y sabés el `project_id` (el
-`AGENTS.md` del repo declara «Proyecto en GuarNote: …»; se busca con `list_projects`). Si el MCP no
-está, avisale al owner y frená: no se crea la tarea en un archivo local.
+Precondición: el MCP `guarnote` está disponible y autenticado, y sabés el `project_id` (lo
+declara la sección «Tareas → GuarNote» del `AGENTS.md` del repo; respaldo: `list_projects`). Va en cada
+llamada. Si el MCP no responde, no frenes: anotá la tarea en `.borrador-guarnote.md`, seguí y avisale al
+owner; cuando vuelva, se carga y se borra el archivo.
 
 ## Cómo elegir el modo
 

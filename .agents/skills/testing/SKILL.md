@@ -6,7 +6,7 @@ description: "Escribe, modifica, revisa o planifica tests en proyectos React + S
 # testing
 
 Stack: **Vitest + React Testing Library + jsdom** (unit e integración), **Playwright** (E2E) y
-**Supabase local en Docker** (RLS). Los detalles de mocks, RLS y la generación desde tareas están en
+**Supabase local en el Docker del server, con `supa`** (RLS). Los detalles de mocks, RLS y la generación desde tareas están en
 `references/`.
 
 ## Niveles
@@ -67,7 +67,7 @@ Obligatorio:
 
 ## Procedimiento
 
-1. Identificar la fuente: una tarea `#AAAA-XXXX` de GuarNote (`get_task`; genera desde sus criterios
+1. Identificar la fuente: una tarea `#AAAA-XXXX` de GuarNote (`get_task` con el `project_id` del `AGENTS.md`; genera desde sus criterios
    de aceptación y su §V), o un archivo `src/...` (genera desde la lógica propia). Si no hay ninguna, preguntar al usuario antes de escribir.
 2. Para tareas: mapear cada criterio de aceptación a un archivo real. Lo que no sea testeable en unit (por ejemplo
    "RLS impide X") va a integración o SQL y se anota como fuera de alcance; no se fuerza en unit.
