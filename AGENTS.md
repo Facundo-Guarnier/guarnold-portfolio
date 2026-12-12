@@ -14,7 +14,6 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
 - El agente commitea en `dev` con pathspec y **no** pushea (ni `main` ni `dev`) salvo que el owner lo pida o el flujo lo necesite; el owner pushea por su cuenta: no se le recuerda, y antes de afirmar `ahead`/`behind` se hace `git fetch`. `main` está protegido: entra por PR desde `dev`.
 - El PR de `dev` a `main` se abre solo cuando el owner pide el merge y lo siguiente es mergearlo. Un PR abierto corre GitHub Actions en cada push a `dev` y los minutos son limitados: un PR que queda esperando los gasta sin motivo. No se abre «para ir adelantando» ni «para que quede listo». El merge lo autoriza el owner para ese PR puntual; la autorización no se extiende al siguiente. Detalle: docs/reglas-de-trabajo.md.
 - Branches: `main` = stable/prod · `dev` = daily work (default). ⊥ commit straight to `main`.
-- Trabajo con varios agentes (subagentes, verificación): `docs/principles/trabajo-con-varios-agentes.md`.
 - **Done = all 3, actually run (⊥ assumed):** build clean · lint clean (where configured) · tests green (where they exist).
   Fails → report the real output. ⊥ `--no-verify` to dodge a hook.
 - **Supabase project is SHARED** ("Guarnold Main": guarnote, pivot, este repo, ONE `auth.users`).
@@ -44,6 +43,8 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
 - Non-trivial change → plan first. Touches DB, permissions, several files, or changes behavior → always.
 - Verification agents (gap/contradiction hunting): a normal review is launched without asking; **ask the owner only before a big or expensive sweep** (many agents, Ultracode, a large workflow).
 - Autonomía: terminar el trabajo hasta que quede bien; ⊥ "¿sigo?" ni pedir permiso para lo básico (commits en `dev`, archivos locales). Preguntar solo decisiones reales. Delegar: otro agente revisa y mergea a la rama de trabajo, el owner no lee diffs; `model` fijado, `sonnet` por defecto y `haiku` para lo mecánico. Resto de reglas (no descargar herramientas externas, Docker Desktop de la PC ⊥ prender, Docker del server con `supa` sin pedir permiso, documentar errores, pendientes a GuarNote, prioridad de escritura en seguridad): `docs/reglas-de-trabajo.md` §5, §7 y §8.
+
+Detalle de la forma de trabajo, en el hub (repo hermano `guarnold-hub`; si no está en esta máquina, alcanzan las reglas de este archivo): `guarnold-hub/base-proyectos/docs/reglas-de-trabajo.md`, `guarnold-hub/base-proyectos/docs/guides/tareas-en-guarnote.md`, `guarnold-hub/base-proyectos/docs/principles/trabajo-con-varios-agentes.md` y `guarnold-hub/docs/docker-en-el-server.md`.
 
 ## Estructura
 
@@ -81,15 +82,10 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
 - What this project does → `README.md` here.
 - Tareas y pendientes: ver la sección «Tareas → GuarNote» más abajo.
 
-## Convenciones de diseño y código
+## Convenciones verificadas
 
-- **Diseño:** «Material You» (Material Design 3): colores dinámicos generados desde una semilla con `@material/material-color-utilities`, bordes redondeados y layouts tipo «Bento Grid». **Mobile-First**: todo componente responsivo con clases de Tailwind.
-- **Estilos:** sin colores hex arbitrarios ni `bg-blue-500` salvo hack visual estricto (como el Navbar). Variables semánticas de Tailwind: `bg-background`, `bg-surface`, `bg-surface-variant`, `text-onBackground`, `text-onSurface`, `text-primary`. Clases condicionales con `cn()` (clsx + tailwind-merge).
-- **Componentes:** agnósticos a los datos: reciben `props` que coinciden con las interfaces de TypeScript de la DB (`ProjectCard`, `BentoGrid`, etc.). Sin texto hardcodeado en componentes visuales.
-- **Fetching:** hook propio o `useEffect` en las páginas, con estados de Loading (skeletons) y Error (UI de fallback); no bloquear el render inicial.
-- **Routing:** `BrowserRouter` (los enlaces viejos `#/` se reescriben antes de montar). `<Link>` para navegación interna; `<a target="_blank" rel="noopener noreferrer">` para externos. El Navbar tiene lógica de scroll (`isScrolled`): respetarla.
-- Comunicar en el chat, no con comandos de terminal (`Write-Host`, `echo`).
-- **Checklist antes de dar una tarea por finalizada:** los datos vienen de Supabase (el YAML local es solo respaldo) · las interfaces de TypeScript coinciden con las tablas · se respetan los colores `primary`, `surface` y `background` · se ve bien en móvil (columna única) · las imágenes tienen fallback si la URL de la DB falla · sin `console.log` ni código muerto.
+- Clases condicionales de Tailwind con `cn()` (`src/utils.ts`: `clsx` + `tailwind-merge`).
+- Lo de diseño, UI y UX del portfolio (paleta, tokens, estética, mobile/desktop) lo decide el owner y no se fija acá.
 
 ## Tareas → GuarNote
 
@@ -109,7 +105,7 @@ Si el MCP no responde: anotar en `.borrador-guarnote.md` (excluido en `.git/info
 
 Al cerrar un trabajo, los pendientes importantes se cargan con `create_task` sin preguntar y se avisan los números.
 
-Formato, estados y flujo completos: `docs/guides/tareas-en-guarnote.md` (si el repo no la tiene, está en `base-proyectos/docs/guides/` del hub).
+Formato, estados y flujo completos: `guarnold-hub/base-proyectos/docs/guides/tareas-en-guarnote.md` (solo en el hub, no se copia al repo).
 
 ## Desarrollo local
 
@@ -128,7 +124,7 @@ supa test db      supa migration new <nombre>      supa stop
 - `Permission denied (publickey)` no es el server caído: es la clave. No se tocan claves; se avisa al owner.
 - Un stack sin uso se apaga solo a las 2 h y conserva los datos: `supa start` de nuevo.
 - Docker que no es Supabase, accesos y límites del server: `docs/docker-en-el-server.md` del hub (cómo encontrar el hub: sección «Context»).
-- Sin acceso al server (otra máquina, otro dev): `supabase` con Docker propio funciona igual.
+- Sin acceso al server: no hay base local. Un agente nunca usa un Docker local ni `supabase start`.
 - `supabase/config.toml` tiene `project_id = "cv-formatter"`: es el nombre de la carpeta del stack en el server. No se cambia.
 - Los scripts `npm run db:local*`, `test:sql` y `test:integracion` ya andan con el Docker del server: usan `tools/scripts/stack-local.mjs` (copia de la plantilla), que elige `supa` en la PC y `supabase` en CI, y corre `psql` dentro del contenedor por ssh si no hay `psql` local. El anfitrión sale de `STACK_SSH`, `SUPA_HOST` o del alias que `supa` ya eligió.
 
@@ -142,7 +138,7 @@ supa test db      supa migration new <nombre>      supa stop
 | E2E del portfolio | **3001**, con Supabase falso por variables de entorno (sin base local) |
 | E2E del CV | **5177**, `vite --mode docker` contra el stack local (necesita `db:local`) |
 | Stack Supabase local (bloque 54380-54389, `guarnold-hub/PUERTOS.md`) | API **54381** · DB **54382** · shadow **54380** · Studio **54383** · SMTP (inbucket) **54384** · pooler **54389** (apagado) · analytics **54387** (apagado) |
-| Levantar + migrar | `supa start` (el script `npm run db:local` aún asume Docker local; ver nota arriba). Con base limpia: `supa db reset` |
+| Levantar + migrar | `npm run db:local` (usa `supa` por debajo). Con base limpia: `npm run db:local:reset` o `supa db reset` |
 | Parar el stack | `supa stop` |
 | Config de la app | `.env.docker.local`, **generado** por `db:local` (gitignoreado). Plantilla: `.env.docker.local.example` |
 | Cuenta CON acceso | `con-acceso@ejemplo.com` / `cv-local-1234` (`tools/local/entorno.mjs`) |
