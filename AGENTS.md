@@ -12,7 +12,7 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
 ## Hard rules (non-negotiable)
 
 - El agente commitea en `dev` con pathspec y **no** pushea (ni `main` ni `dev`) salvo que el owner lo pida o el flujo lo necesite; el owner pushea por su cuenta: no se le recuerda, y antes de afirmar `ahead`/`behind` se hace `git fetch`. `main` está protegido: entra por PR desde `dev`.
-- El PR de `dev` a `main` se abre solo cuando el owner pide el merge y lo siguiente es mergearlo. Un PR abierto corre GitHub Actions en cada push a `dev` y los minutos son limitados: un PR que queda esperando los gasta sin motivo. No se abre «para ir adelantando» ni «para que quede listo». El merge lo autoriza el owner para ese PR puntual; la autorización no se extiende al siguiente. Detalle: docs/reglas-de-trabajo.md.
+- El PR de `dev` a `main` se abre solo cuando el owner pide el merge y lo siguiente es mergearlo. Un PR abierto corre GitHub Actions en cada push a `dev` y los minutos son limitados: un PR que queda esperando los gasta sin motivo. No se abre «para ir adelantando» ni «para que quede listo». El merge lo autoriza el owner para ese PR puntual; la autorización no se extiende al siguiente.
 - Branches: `main` = stable/prod · `dev` = daily work (default). ⊥ commit straight to `main`.
 - **Done = all 3, actually run (⊥ assumed):** build clean · lint clean (where configured) · tests green (where they exist).
   Fails → report the real output. ⊥ `--no-verify` to dodge a hook.
@@ -42,7 +42,7 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
 - Tailwind is COMPILED (⊥ CDN): the CSP in `public/_headers` forbids third-party scripts. `npm run verificar:headers`.
 - Non-trivial change → plan first. Touches DB, permissions, several files, or changes behavior → always.
 - Verification agents (gap/contradiction hunting): a normal review is launched without asking; **ask the owner only before a big or expensive sweep** (many agents, Ultracode, a large workflow).
-- Autonomía: terminar el trabajo hasta que quede bien; ⊥ "¿sigo?" ni pedir permiso para lo básico (commits en `dev`, archivos locales). Preguntar solo decisiones reales. Delegar: otro agente revisa y mergea a la rama de trabajo, el owner no lee diffs; `model` fijado, `sonnet` por defecto y `haiku` para lo mecánico. Resto de reglas (no descargar herramientas externas, Docker Desktop de la PC ⊥ prender, Docker del server con `supa` sin pedir permiso, documentar errores, pendientes a GuarNote, prioridad de escritura en seguridad): `docs/reglas-de-trabajo.md` §5, §7 y §8.
+- Autonomía: terminar el trabajo hasta que quede bien; ⊥ "¿sigo?" ni pedir permiso para lo básico (commits en `dev`, archivos locales). Preguntar solo decisiones reales. Delegar: otro agente revisa y mergea a la rama de trabajo, el owner no lee diffs; `model` fijado, `sonnet` por defecto y `haiku` para lo mecánico. Resto de reglas (no descargar herramientas externas, Docker Desktop de la PC ⊥ prender, Docker del server con `supa` sin pedir permiso, documentar errores, pendientes a GuarNote, prioridad de escritura en seguridad): `guarnold-hub/base-proyectos/docs/reglas-de-trabajo.md` §5, §7 y §8.
 
 Detalle de la forma de trabajo, en el hub (repo hermano `guarnold-hub`; si no está en esta máquina, alcanzan las reglas de este archivo): `guarnold-hub/base-proyectos/docs/reglas-de-trabajo.md`, `guarnold-hub/base-proyectos/docs/guides/tareas-en-guarnote.md`, `guarnold-hub/base-proyectos/docs/principles/trabajo-con-varios-agentes.md` y `guarnold-hub/docs/docker-en-el-server.md`.
 
