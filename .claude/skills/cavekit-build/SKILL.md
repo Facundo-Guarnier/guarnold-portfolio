@@ -7,7 +7,7 @@ description: "Implementa una tarea de GuarNote (#AAAA-XXXX, leída por su MCP) s
 
 Single-thread native plan→execute. La tarea vive en GuarNote: se lee y se actualiza con su MCP
 (`get_task`, `update_task`, `add_task_comment`). Mapeo de secciones y estados:
-`docs/guides/tareas-en-guarnote.md`.
+`guarnold-hub/base-proyectos/docs/guides/tareas-en-guarnote.md`.
 El `project_id` sale de la sección «Tareas → GuarNote» del `AGENTS.md` del repo y va en **cada** llamada al MCP. Los `status` reales son `planning|todo|doing|qa|done|canceled`; `in_progress`, `partial` y `blocked` son solo el prefijo del comentario.
 
 ## LOAD
@@ -92,7 +92,7 @@ Task `done` only if:
 
 ## Antes de decir listo
 
-Coherente con la definición de "listo" de `docs/reglas-de-trabajo.md` (§4). Antes de decir que una
+Coherente con la definición de "listo" de `guarnold-hub/base-proyectos/docs/reglas-de-trabajo.md` (§4). Antes de decir que una
 tarea está terminada, el informe tiene que traer esta evidencia:
 
 1. **Salida real** de typecheck, lint, tests y build, con su código de salida. Lo que el repo no

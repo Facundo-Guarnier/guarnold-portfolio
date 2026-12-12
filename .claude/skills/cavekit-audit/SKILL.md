@@ -64,7 +64,7 @@ Goal: close gaps BEFORE creating tasks.
 Goal: one task per §N section. NEVER a single giant umbrella task.
 
 Tasks live in GuarNote, created with its MCP (`create_task`); the base assigns the IDs (⊥ ask for or
-invent a range). Section mapping: `docs/guides/tareas-en-guarnote.md`. The `project_id` comes from the
+invent a range). Section mapping: `guarnold-hub/base-proyectos/docs/guides/tareas-en-guarnote.md`. The `project_id` comes from the
 «Tareas → GuarNote» section of the repo's `AGENTS.md` and goes in every MCP call. MCP unavailable → ⊥ stop:
 write the tasks to `.borrador-guarnote.md`, keep working and tell the owner.
 

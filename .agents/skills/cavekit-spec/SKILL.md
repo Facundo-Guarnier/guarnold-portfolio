@@ -10,7 +10,7 @@ Esta skill es la única que modifica `SPEC.md` y el contenido de las tareas. Las
 crean archivos en `.agents/tasks/`: los que hay son historial de solo lectura.
 
 Antes de escribir, cargá la skill `cavekit-spec-encoding` (la gramática comprimida para la spec y
-para el `content` de una tarea) y leé `docs/guides/tareas-en-guarnote.md` §«Formato de una tarea»:
+para el `content` de una tarea) y leé `guarnold-hub/base-proyectos/docs/guides/tareas-en-guarnote.md` §«Formato de una tarea»:
 ahí está dónde va cada sección (§R, §V, §P, §A, §B, notas, §S).
 
 Precondición: el MCP `guarnote` está disponible y autenticado, y sabés el `project_id` (lo

@@ -1,0 +1,140 @@
+/*
+ * Fundaciones Material 3: todo lo que NO es color. Se copia tal cual al repo
+ * (src/styles/fundaciones-m3.css) y se importa DESPUÉS de tema-m3.css. ⊥ editar en el repo:
+ * la fuente es la skill material-you de la plantilla.
+ *
+ * CSS puro: sirve con Tailwind (references/tailwind.md mapea estas variables), con CSS a mano y en
+ * webviews. Valores = especificación MD3 (los mismos defaults que Flutter).
+ *
+ * Fuente: Roboto Flex self-hosted → npm i @fontsource-variable/roboto-flex
+ *   e importar '@fontsource-variable/roboto-flex' en el entry (⊥ Google Fonts).
+ */
+
+:root {
+  /* Tipografía */
+  --md-font: 'Roboto Flex Variable', 'Roboto', system-ui, sans-serif;
+  --md-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  /* Forma */
+  --md-shape-none: 0px;
+  --md-shape-xs: 4px; /* chips de texto, menús, tooltips, text field outlined */
+  --md-shape-sm: 8px; /* chips, snackbar */
+  --md-shape-md: 12px; /* cards */
+  --md-shape-lg: 16px; /* FAB, navigation drawer */
+  --md-shape-xl: 28px; /* dialogs, bottom sheets (arriba), search bar */
+  --md-shape-full: 9999px; /* botones, indicadores de navegación, switches */
+
+  /* Elevación (sombra; en oscuro la jerarquía la da el tono de surface-container-*) */
+  --md-elevation-0: none;
+  --md-elevation-1: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+  --md-elevation-2: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+  --md-elevation-3: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+  --md-elevation-4: 0 2px 3px 0 rgb(0 0 0 / 0.3), 0 6px 10px 4px rgb(0 0 0 / 0.15);
+  --md-elevation-5: 0 4px 4px 0 rgb(0 0 0 / 0.3), 0 8px 12px 6px rgb(0 0 0 / 0.15);
+
+  /* Movimiento */
+  --md-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-ease-standard-decelerate: cubic-bezier(0, 0, 0, 1);
+  --md-ease-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --md-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --md-duration-short: 200ms; /* state layers, cambios chicos */
+  --md-duration-medium: 300ms; /* expandir, entrar/salir de un componente */
+  --md-duration-long: 500ms; /* transiciones de pantalla */
+
+  /* Opacidades de state layer y deshabilitado */
+  --md-state-hover: 0.08;
+  --md-state-focus: 0.1;
+  --md-state-pressed: 0.1;
+  --md-state-dragged: 0.16;
+  --md-disabled-content: 0.38;
+  --md-disabled-container: 0.12;
+
+  /* Espaciado: grilla de 4 px. Márgenes de página por tamaño de ventana (references/patrones.md). */
+  --md-space-1: 4px;
+  --md-space-2: 8px;
+  --md-space-3: 12px;
+  --md-space-4: 16px;
+  --md-space-5: 20px;
+  --md-space-6: 24px;
+  --md-space-8: 32px;
+  --md-space-10: 40px;
+  --md-space-12: 48px;
+  --md-margin-compact: 16px;
+  --md-margin-medium: 24px;
+  --md-margin-expanded: 24px;
+}
+
+body {
+  font-family: var(--md-font);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Escala tipográfica MD3. Peso, interlineado y tracking van con el tamaño: ⊥ mezclar. */
+.m3-display-lg { font: 400 3.5625rem/4rem var(--md-font); letter-spacing: -0.25px; }
+.m3-display-md { font: 400 2.8125rem/3.25rem var(--md-font); letter-spacing: 0; }
+.m3-display-sm { font: 400 2.25rem/2.75rem var(--md-font); letter-spacing: 0; }
+.m3-headline-lg { font: 400 2rem/2.5rem var(--md-font); letter-spacing: 0; }
+.m3-headline-md { font: 400 1.75rem/2.25rem var(--md-font); letter-spacing: 0; }
+.m3-headline-sm { font: 400 1.5rem/2rem var(--md-font); letter-spacing: 0; }
+.m3-title-lg { font: 400 1.375rem/1.75rem var(--md-font); letter-spacing: 0; }
+.m3-title-md { font: 500 1rem/1.5rem var(--md-font); letter-spacing: 0.15px; }
+.m3-title-sm { font: 500 0.875rem/1.25rem var(--md-font); letter-spacing: 0.1px; }
+.m3-body-lg { font: 400 1rem/1.5rem var(--md-font); letter-spacing: 0.5px; }
+.m3-body-md { font: 400 0.875rem/1.25rem var(--md-font); letter-spacing: 0.25px; }
+.m3-body-sm { font: 400 0.75rem/1rem var(--md-font); letter-spacing: 0.4px; }
+.m3-label-lg { font: 500 0.875rem/1.25rem var(--md-font); letter-spacing: 0.1px; }
+.m3-label-md { font: 500 0.75rem/1rem var(--md-font); letter-spacing: 0.5px; }
+.m3-label-sm { font: 500 0.6875rem/1rem var(--md-font); letter-spacing: 0.5px; }
+
+/*
+ * State layer: capa del color del contenido (currentColor) que sube de opacidad con
+ * hover / focus / pressed. Va en TODO elemento interactivo. En táctil ⊥ hay hover.
+ */
+.state-layer {
+  position: relative;
+  isolation: isolate;
+}
+.state-layer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--md-duration-short) var(--md-ease-standard);
+}
+.state-layer:focus-visible::before { opacity: var(--md-state-focus); }
+.state-layer:active::before { opacity: var(--md-state-pressed); }
+@media (hover: hover) and (pointer: fine) {
+  .state-layer:hover::before { opacity: var(--md-state-hover); }
+  .state-layer:hover:focus-visible::before {
+    opacity: calc(var(--md-state-hover) + var(--md-state-focus));
+  }
+}
+.state-layer:disabled::before,
+.state-layer[aria-disabled='true']::before {
+  opacity: 0;
+}
+
+/* Foco visible: anillo de 2 px en primary, separado 2 px. */
+:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

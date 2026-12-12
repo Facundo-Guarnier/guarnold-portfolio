@@ -7,7 +7,7 @@ description: "Registra un bug con su causa: encuentra el error, rastrea la causa
 
 El desarrollo dirigido por spec corrige el código y, a la vez, actualiza la spec y la tarea para que el
 mismo error no pueda volver a ocurrir. La tarea vive en GuarNote; su §B de bugs es `details.errors`
-(🔗 `docs/guides/tareas-en-guarnote.md`). El `project_id` sale del `AGENTS.md` del repo y va en cada llamada al MCP.
+(🔗 `guarnold-hub/base-proyectos/docs/guides/tareas-en-guarnote.md`). El `project_id` sale del `AGENTS.md` del repo y va en cada llamada al MCP.
 
 ## Cuándo se usa
 

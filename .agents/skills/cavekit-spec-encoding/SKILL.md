@@ -79,7 +79,7 @@ done — cerró <qué>
 Prefijos de comentario: `todo`, `in_progress`, `partial`, `blocked`, `done`. No son el `status` de GuarNote
 (que es `planning|todo|doing|qa|done|canceled`). Los comentarios solo se agregan: nunca
 se reescribe uno anterior. Correspondencia con el `status`:
-`docs/guides/tareas-en-guarnote.md`.
+`guarnold-hub/base-proyectos/docs/guides/tareas-en-guarnote.md`.
 
 **Interface**:
 ```

@@ -72,7 +72,7 @@ en `beforeEach` y llamar `vi.useRealTimers()` en `afterEach`.
 ## Prerrequisitos de los tests RLS
 
 1. Docker disponible: el del server, a través de `supa` (`guarnold-hub/docs/docker-en-el-server.md`). Docker no se instala ni se prende en la PC; sin acceso al server, un Docker propio ya iniciado.
-2. `supa start` (solo local; nunca contra la nube). Con un Docker propio, `npx supabase start`.
+2. `supa start` (solo local; nunca contra la nube).
 3. Obtener la anon key local: `supa status --output json` (con Docker propio, `npx supabase status --output json`) → campo `ANON_KEY`.
 4. Correr: `VITE_SUPABASE_ANON_KEY=<key> npx vitest run tests/rls/`.
 
