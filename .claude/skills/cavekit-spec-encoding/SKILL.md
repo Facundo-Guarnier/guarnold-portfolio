@@ -118,4 +118,4 @@ env: FOO_KEY ! set
 
 ## WHEN UNSURE
 
-If cutting a word loses a fact, keep it. Caveman is compression, not amputation.
+If cutting a word loses a fact, keep it. Compression, not amputation.

@@ -8,7 +8,7 @@ description: "Diagnostica y resuelve fallos en los checks de un Pull Request (CI
 Protocolo para auditar, listar, preguntar y solucionar errores antes o durante la ejecución de un Pull Request a `main`.
 
 ## Communication
-- Use `caveman` (ultra-terse).
+- Ultra-terse style.
 - Only technical data. No prose.
 
 ## Mandatory Flow

@@ -1,6 +1,6 @@
 ---
 name: supabase
-description: "Referencia para cualquier tarea con Supabase: productos (base, auth, Edge Functions, Realtime, Storage), supabase-js y SSR, sesiones y RLS, CLI y MCP, esquemas y migraciones, y diagnóstico de errores, permisos denegados o logs. Usala antes de implementar o depurar algo de Supabase, verificando contra la documentación vigente. NO usarla para el diseño de tablas, índices o consultas de rendimiento (eso es supabase-postgres-best-practices) ni para cambiar el esquema de un proyecto con usuarios (eso va por db-new-migrations y el flujo de promoción)."
+description: "Referencia para cualquier tarea con Supabase: productos (base, auth, Edge Functions, Realtime, Storage), supabase-js y SSR, sesiones y RLS, CLI y MCP, esquemas y migraciones, y diagnóstico de errores, permisos denegados o logs. Usala antes de implementar o depurar algo de Supabase, verificando contra la documentación vigente. NO usarla para el diseño de tablas, índices o consultas de rendimiento ni para cambiar el esquema de un proyecto con usuarios (eso va por db-new-migrations y el flujo de promoción)."
 metadata:
   author: supabase
   version: "0.1.2"

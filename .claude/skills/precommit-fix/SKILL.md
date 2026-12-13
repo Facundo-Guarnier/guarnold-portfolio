@@ -8,7 +8,7 @@ description: "Resuelve un bloqueo del pre-commit local ejecutando el hook y anal
 Protocolo para resolver bloqueos de commit ejecutando el hook y analizando el output real.
 
 ## Communication
-- Use `caveman` (ultra-terse).
+- Ultra-terse style.
 - Only technical data. No prose.
 
 ## Mandatory Flow

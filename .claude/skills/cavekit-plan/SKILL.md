@@ -103,7 +103,7 @@ Sections (skip N/A, keep order):
 
 ## OUTPUT RULES
 
-- Plan = clear ES prose + tables. **⊥ caveman.**
+- Plan = clear ES prose + tables. **⊥ compressed style.**
 - "App today" claims always verified vs code.
 - Stable IDs: `D#` decisions, `O#` open, domain prefixes in backlog.
 - One file per plan in `plans/`.
@@ -114,4 +114,4 @@ Sections (skip N/A, keep order):
 - ⊥ write SPEC.md | tasks in GuarNote (that's `cavekit-spec`).
 - ⊥ write code | migrations.
 - ⊥ invent decisions client didn't confirm → §8 open.
-- ⊥ apply caveman to the plan.
+- ⊥ compress the plan's prose.
