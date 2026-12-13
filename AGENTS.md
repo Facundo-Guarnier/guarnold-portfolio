@@ -6,16 +6,55 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
 **Stack:** React 19 + Vite + TypeScript + Tailwind (compilado) + Supabase
 **Owner:** Personal
 
-> La metodología está instalada en parte: hay skills en `.claude/skills/` y `.agents/skills/` y guías en `docs/`.
+> La metodología está instalada en parte: hay skills en `.claude/skills/` y guías en `docs/`.
 > Plantilla completa: `guarnold-hub/base-proyectos/`. Este archivo y `README.md` son el contexto propio del repo.
 
-## Hard rules (non-negotiable)
+<!-- flujo-comun:inicio -->
+## Flujo de trabajo común
 
-- El agente commitea en `dev` con pathspec y **no** pushea (ni `main` ni `dev`) salvo que el owner lo pida o el flujo lo necesite; el owner pushea por su cuenta: no se le recuerda, y antes de afirmar `ahead`/`behind` se hace `git fetch`. `main` está protegido: entra por PR desde `dev`.
-- El PR de `dev` a `main` se abre solo cuando el owner pide el merge y lo siguiente es mergearlo. Un PR abierto corre GitHub Actions en cada push a `dev` y los minutos son limitados: un PR que queda esperando los gasta sin motivo. No se abre «para ir adelantando» ni «para que quede listo». El merge lo autoriza el owner para ese PR puntual; la autorización no se extiende al siguiente.
-- Branches: `main` = stable/prod · `dev` = daily work (default). ⊥ commit straight to `main`.
-- **Done = all 3, actually run (⊥ assumed):** build clean · lint clean (where configured) · tests green (where they exist).
-  Fails → report the real output. ⊥ `--no-verify` to dodge a hook.
+Este bloque es idéntico en todos los repos del owner: se copia literal desde la plantilla del hub y `tools/verificar-agentes.mjs` lo compara. Lo propio de cada proyecto va fuera de él.
+
+### Git
+
+- Los commits van en `dev`, con staging explícito (`git add <archivo>`, nunca `git add -A` ni `git add .`) y solo cuando la tarea está completa y verificada.
+- `main` es producción: entra solo por PR desde `dev`, y el merge lo autoriza el owner para ese PR puntual. Nunca un commit ni un push directo a `main`. El agente tampoco hace `git push` a `dev` si el owner no lo pidió.
+- El PR se abre solo cuando el owner pide el merge y lo siguiente es mergearlo. Un PR abierto corre GitHub Actions en cada push a `dev` y los minutos son limitados: no se abre «para ir adelantando».
+- Nunca `--no-verify` para esquivar un hook.
+
+### Supabase
+
+- **Producción** se lee por el MCP de solo lectura y un agente nunca escribe en ella: los cambios llegan por el despliegue (CI al mergear a `main`).
+- **Desarrollo y tests** corren contra la base local, en el Docker del server, con `supa <cmd>` (mismos argumentos que `supabase`; usarlo no requiere permiso).
+- Nunca `supabase start`, `npx supabase <cmd>`, `docker exec` local ni Docker Desktop. En CI sí se usa `supabase`: ahí Docker es el del runner.
+- Si el repo todavía no tiene el MCP configurado, no se toca prod y las migraciones quedan como archivo.
+
+### Tareas
+
+- Las tareas viven en GuarNote, por el MCP `guarnote`, con el `project_id` del repo en cada llamada (sección «Tareas → GuarNote»). Las carga la sesión principal; un subagente devuelve los pendientes en su informe.
+- Si el MCP falla, se anota en `.borrador-guarnote.md`, se sigue trabajando y se avisa al owner.
+
+### Estilo de trabajo
+
+- Se termina el trabajo sin pedir permiso para lo básico: nada de «¿sigo?».
+- Las decisiones reales se le preguntan al owner como opción múltiple en el chat, con la opción recomendada primero.
+- Se cuestiona el pedido antes de ejecutarlo cuando hay un problema, una contradicción con lo ya decidido o una alternativa claramente mejor.
+- Plan primero para todo cambio no trivial: toca la base, permisos, varios archivos o cambia comportamiento.
+- Se reportan salidas reales de lo ejecutado, nunca «debería andar».
+
+### Listo
+
+Una tarea está lista cuando compila, el lint pasa (donde esté configurado) y los tests pasan (donde existan), los tres ejecutados de verdad. Si algo falla, se reporta la salida real.
+
+### Diseño
+
+Cada app tiene su propio diseño, definido en `docs/diseno.md` del repo. No se impone uno común ni se toca la estética sin que el owner lo pida.
+<!-- flujo-comun:fin -->
+
+## Reglas duras del repo
+
+Git, PR, Supabase, tareas, «listo» y estilo de trabajo están en el bloque común de arriba. Lo propio de este repo:
+
+
 - **Supabase project is SHARED** ("Guarnold Main": guarnote, pivot, este repo, ONE `auth.users`).
   Account ≠ app access. Write policies = `plataforma.has_app_access('cv-formatter')` **+ sesión aal2**
   (2FA; migración `cv_formatter_escritura_con_2fa`). anon = solo SELECT. Local: la cuenta con acceso de `db:local` tiene
@@ -40,9 +79,8 @@ del CV (`/admin`). Lo que antes era `cv-formatter` vive acá, en `src/cv/`.
 - **Token de la cuenta central solo en las rutas del editor** (`/admin`, `/editor`, `/login`). En el resto
   (portfolio, `/cv`) el cliente va como anónimo: si no, cada visita pegaría a `id.guarnold.com.ar`.
 - Tailwind is COMPILED (⊥ CDN): the CSP in `public/_headers` forbids third-party scripts. `npm run verificar:headers`.
-- Non-trivial change → plan first. Touches DB, permissions, several files, or changes behavior → always.
 - Verification agents (gap/contradiction hunting): a normal review is launched without asking; **ask the owner only before a big or expensive sweep** (many agents, Ultracode, a large workflow).
-- Autonomía: terminar el trabajo hasta que quede bien; ⊥ "¿sigo?" ni pedir permiso para lo básico (commits en `dev`, archivos locales). Preguntar solo decisiones reales. Delegar: otro agente revisa y mergea a la rama de trabajo, el owner no lee diffs; `model` fijado, `sonnet` por defecto y `haiku` para lo mecánico. Resto de reglas (no descargar herramientas externas, Docker Desktop de la PC ⊥ prender, Docker del server con `supa` sin pedir permiso, documentar errores, pendientes a GuarNote, prioridad de escritura en seguridad): `guarnold-hub/base-proyectos/docs/reglas-de-trabajo.md` §5, §7 y §8.
+- Delegar: otro agente revisa y mergea a la rama de trabajo, el owner no lee diffs; `model` fijado, `sonnet` por defecto y `haiku` para lo mecánico.
 
 Detalle de la forma de trabajo, en el hub (repo hermano `guarnold-hub`; si no está en esta máquina, alcanzan las reglas de este archivo): `guarnold-hub/base-proyectos/docs/reglas-de-trabajo.md`, `guarnold-hub/base-proyectos/docs/guides/tareas-en-guarnote.md`, `guarnold-hub/base-proyectos/docs/principles/trabajo-con-varios-agentes.md` y `guarnold-hub/docs/docker-en-el-server.md`.
 
@@ -85,7 +123,7 @@ Detalle de la forma de trabajo, en el hub (repo hermano `guarnold-hub`; si no es
 ## Convenciones verificadas
 
 - Clases condicionales de Tailwind con `cn()` (`src/utils.ts`: `clsx` + `tailwind-merge`).
-- Lo de diseño, UI y UX del portfolio (paleta, tokens, estética, mobile/desktop) lo decide el owner y no se fija acá.
+- Diseño (Material You, tema, tokens, estética, mobile/desktop): `docs/diseno.md`.
 
 ## Tareas → GuarNote
 
@@ -109,22 +147,21 @@ Formato, estados y flujo completos: `guarnold-hub/base-proyectos/docs/guides/tar
 
 ## Desarrollo local
 
-### Base local: Docker corre en el server, no en esta PC
+### Base local: comandos y límites
 
-Docker Desktop no se usa ni se prende. Todo lo local de Supabase se corre con `supa`, que acepta los mismos argumentos que `supabase`:
+Las reglas de Supabase (qué se toca y qué no) están en el bloque común. Los comandos, con los mismos argumentos que `supabase`:
 
 ```
 supa start        supa status        supa db reset
 supa test db      supa migration new <nombre>      supa stop
 ```
 
-`supa` copia `supabase/` al server, corre el CLI allá y abre túneles, así que `127.0.0.1` y los `.env` siguen igual. Elige solo el acceso SSH. Usarlo no requiere permiso.
+`supa` copia `supabase/` al server, corre el CLI allá y abre túneles, así que `127.0.0.1` y los `.env` siguen igual. Elige solo el acceso SSH.
 
-- Nunca `supabase start`, `npx supabase <cmd>` ni `docker exec` en esta PC: fallan o le hablan a un Docker que no existe. En CI sí se usa `supabase`: ahí Docker es el del runner.
 - `Permission denied (publickey)` no es el server caído: es la clave. No se tocan claves; se avisa al owner.
 - Un stack sin uso se apaga solo a las 2 h y conserva los datos: `supa start` de nuevo.
 - Docker que no es Supabase, accesos y límites del server: `docs/docker-en-el-server.md` del hub (cómo encontrar el hub: sección «Context»).
-- Sin acceso al server: no hay base local. Un agente nunca usa un Docker local ni `supabase start`.
+- Sin acceso al server: no hay base local.
 - `supabase/config.toml` tiene `project_id = "cv-formatter"`: es el nombre de la carpeta del stack en el server. No se cambia.
 - Los scripts `npm run db:local*`, `test:sql` y `test:integracion` ya andan con el Docker del server: usan `tools/scripts/stack-local.mjs` (copia de la plantilla), que elige `supa` en la PC y `supabase` en CI, y corre `psql` dentro del contenedor por ssh si no hay `psql` local. El anfitrión sale de `STACK_SSH`, `SUPA_HOST` o del alias que `supa` ya eligió.
 
