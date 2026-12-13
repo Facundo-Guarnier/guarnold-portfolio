@@ -20,7 +20,14 @@ const {
 } = require('./supabase-mcp-sql-guard.cjs')
 
 // ─────────────────────────────────────────────────────────────────────────────
-// MODO: `--mode=prod` -> apunta a PRODUCCION, y SOLO LECTURA. Sin flag -> dev.
+// MODO: unico soportado `--mode=prod` -> apunta a PRODUCCION, y SOLO LECTURA.
+//
+// ! El «modo dev» (sin flag: lectura + escritura contra un proyecto remoto) esta
+//   RETIRADO desde 2026-12-13: ⊥ existen proyectos de desarrollo en la nube, asi que
+//   «dev» era produccion con escritura. Sin `--mode=prod` el wrapper se niega a
+//   arrancar. Dev y tests corren en la base local del server (`supa`).
+//   El codigo de `apply_migration` (borrador -> rename) de mas abajo quedo como
+//   legado inalcanzable: en prod, `apply_migration` esta en WRITE_TOOLS y se corta antes.
 //
 // Decide TRES cosas: cual PROJECT_REF se usa, si se pasa `--read-only` al server
 // oficial, y si se podan las tools de escritura.
@@ -30,8 +37,16 @@ const {
 //   (ERROR 25006). Los chequeos de este wrapper son 2da capa: adelantan el error
 //   con un mensaje util, pero ⊥ son lo que garantiza.
 // ─────────────────────────────────────────────────────────────────────────────
-const MODE = process.argv.includes('--mode=prod') ? 'prod' : 'dev'
-const READ_ONLY = MODE === 'prod'
+if (!process.argv.includes('--mode=prod')) {
+  console.error(
+    '[Supabase MCP] ❌ El modo dev (escritura) esta RETIRADO: ⊥ hay proyectos de desarrollo en la nube.\n' +
+      '  Registra el server con `--mode=prod` (solo lectura contra produccion).\n' +
+      '  Dev y tests: base local con `supa`; prod recibe los cambios por el despliegue (CI).'
+  )
+  process.exit(1)
+}
+const MODE = 'prod'
+const READ_ONLY = true
 
 // Tools que ESCRIBEN. En prod se podan de `tools/list` (ahorro de contexto) y se
 // cortan en `tools/call` (2da capa). ⊥ pasan por Postgres ∴ `--read-only` ⊥ las cubre.
@@ -316,37 +331,13 @@ function loadEnvVariable(varName) {
   return match ? match[1].trim() : null
 }
 
-// Leer PROJECT_REF desde .env.
-//
-// ! El orden ⊥ es arbitrario. `SUPABASE_PROJECT_ID` quedo ULTIMO (legacy) porque esa
-// variable la lee TAMBIEN el CLI de Supabase, que la usa para NOMBRAR los contenedores
-// del stack local (`supabase_db_<valor>`). Al hacer doble trabajo -- ref del proyecto
-// remoto aca + namespace local alla -- no se podia poner un nombre legible para humanos
-// sin apuntar el MCP a un proyecto inexistente. Ahora cada nombre hace UN trabajo:
-//   - SUPABASE_REMOTE_REF        -> el proyecto remoto (explicito, gana siempre)
-//   - VITE_SUPABASE_PROJECT_ID   -> el que ya usa el frontend (mismo valor)
-//   - SUPABASE_PROJECT_ID        -> legacy; si ademas queres contenedores legibles,
-//                                   ponele el nombre corto y defini una de las de arriba.
-const PROJECT_REF =
-  MODE === 'prod'
-    ? loadEnvVariable('SUPABASE_PROD_REF') || process.env.SUPABASE_PROD_REF
-    : loadEnvVariable('SUPABASE_REMOTE_REF') ||
-      loadEnvVariable('VITE_SUPABASE_PROJECT_ID') ||
-      loadEnvVariable('SUPABASE_PROJECT_ID') ||
-      process.env.SUPABASE_REMOTE_REF ||
-      process.env.SUPABASE_PROJECT_ID
+// Leer PROJECT_REF (produccion) desde .env: SUPABASE_PROD_REF.
+const PROJECT_REF = loadEnvVariable('SUPABASE_PROD_REF') || process.env.SUPABASE_PROD_REF
 
 if (!PROJECT_REF) {
   console.error(`[Supabase MCP] ❌ Falta configuración del proyecto (modo: ${MODE})`)
-  if (MODE === 'prod') {
-    console.error(`\nAgrega en tu .env el ref del proyecto de PRODUCCION:`)
-    console.error(`  SUPABASE_PROD_REF="ref-de-prod"`)
-    console.error(`\n(El token de acceso es el mismo que para dev.)`)
-  } else {
-    console.error(`\nAgrega una de estas variables en tu .env:`)
-    console.error(`  SUPABASE_REMOTE_REF="tu-project-ref"        # recomendada`)
-    console.error(`  VITE_SUPABASE_PROJECT_ID="tu-project-ref"`)
-  }
+  console.error(`\nAgrega en tu .env el ref del proyecto de PRODUCCION:`)
+  console.error(`  SUPABASE_PROD_REF="ref-de-prod"`)
   process.exit(1)
 }
 
@@ -449,18 +440,13 @@ async function validateSupabaseConnection() {
               `[Supabase MCP] 📦 Proyecto: ${project.name || PROJECT_REF} (${PROJECT_REF})`
             )
             // El agente lee esto: contra QUE base habla y que puede hacer.
-            if (READ_ONLY) {
+            {
               console.log(`[Supabase MCP] 🔒 ENTORNO: PRODUCCION — SOLO LECTURA`)
               console.log(`[Supabase MCP]    Permitido: SELECT, list_*, get_*, logs, advisors.`)
               console.log(
                 `[Supabase MCP]    Bloqueado por Postgres (⊥ se puede forzar): INSERT/UPDATE/DELETE,`
               )
               console.log(`[Supabase MCP]    DDL, apply_migration, deploy_edge_function, branches.`)
-            } else {
-              console.log(`[Supabase MCP] 🔧 ENTORNO: DEV — lectura + escritura`)
-              console.log(
-                `[Supabase MCP]    DDL solo por migracion (skill db-new-migrations). execute_sql ⊥ hace DDL.`
-              )
             }
             console.log(`[Supabase MCP] 🌐 Región: ${project.region || 'N/A'}`)
             resolve(true)
@@ -558,7 +544,7 @@ validateSupabaseConnection()
                 textResponse(
                   msg.id,
                   `\`${toolName}\` no esta disponible: este MCP es PRODUCCION en SOLO LECTURA.\n` +
-                    `Usa el servidor supabase-wrapper-dev y que el cambio llegue a prod por migracion + CI/CD.`,
+                    `Dev y tests: base local con supa; el cambio llega a prod por migracion + CI/CD.`,
                   true
                 )
               ) + '\n'
@@ -700,7 +686,7 @@ validateSupabaseConnection()
                       msg.id,
                       `Este MCP es la base de PRODUCCION y es de SOLO LECTURA. Solo SELECT.\n` +
                         `La escritura la rechaza Postgres, ⊥ este guard: no se puede forzar.\n\n` +
-                        `Para cambiar datos o esquema: trabaja en DEV (servidor supabase-wrapper-dev) y que\n` +
+                        `Para cambiar datos o esquema: trabaja en la base local (supa) y que\n` +
                         `el cambio llegue a prod por migracion + CI/CD. Ver AGENTS.md §1b y MIGRATIONS.md.`,
                       true
                     )

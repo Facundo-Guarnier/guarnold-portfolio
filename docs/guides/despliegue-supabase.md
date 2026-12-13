@@ -182,6 +182,5 @@ SUPABASE_DEPLOY_DB=docker:deploy-prueba node tools/deploy/desplegar-supabase.mjs
 | Run `--plan` against prod                                 | ✅              | ✅ read-only |
 | Run `--aplicar` by hand                                   | in an emergency | ❌           |
 
-The agent's MCP `deploy_edge_function` / `apply_migration` against the shared project stays
-available for **dev-only** projects; for an app already in use, Docker is dev and `main` is the
-only way to prod.
+The agent ⊥ applies migrations or deploys functions to the cloud (no `deploy_edge_function` / `apply_migration`):
+Docker on the server is dev and `main` is the only way to prod.

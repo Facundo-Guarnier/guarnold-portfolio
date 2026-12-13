@@ -1,6 +1,23 @@
 {
+  "enabledMcpjsonServers": [
+    "supabase-wrapper-prod-readonly"
+  ],
   "permissions": {
-    "allow": [],
+    "allow": [
+      "mcp__supabase-wrapper-prod-readonly__list_migrations",
+      "mcp__supabase-wrapper-prod-readonly__execute_sql",
+      "mcp__supabase-wrapper-prod-readonly__list_tables",
+      "mcp__supabase-wrapper-prod-readonly__list_extensions",
+      "mcp__supabase-wrapper-prod-readonly__get_advisors",
+      "mcp__supabase-wrapper-prod-readonly__query_logs",
+      "mcp__supabase-wrapper-prod-readonly__list_edge_functions",
+      "mcp__supabase-wrapper-prod-readonly__get_edge_function",
+      "mcp__supabase-wrapper-prod-readonly__search_docs",
+      "mcp__supabase-wrapper-prod-readonly__generate_typescript_types",
+      "mcp__supabase-wrapper-prod-readonly__get_project_url",
+      "mcp__supabase-wrapper-prod-readonly__get_publishable_keys",
+      "mcp__supabase-wrapper-prod-readonly__list_branches"
+    ],
     "deny": [
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",

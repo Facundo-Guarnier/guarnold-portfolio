@@ -68,6 +68,7 @@ Git, PR, Supabase, tareas, «listo» y estilo de trabajo están en el bloque com
   Config: `supabase/despliegue.json`. El modo de prueba contra una base local (`SUPABASE_DEPLOY_DB=docker:<contenedor>`) hace el `docker exec` por ssh al server (anfitrión de `STACK_SSH`/`SUPA_HOST` o el alias de `supa`; en CI, `docker` local). Planear el despliegue real se hace en CI.
   Migrations = `<14 digits>_<name>.sql`. The first one is `20260115000436_…`: that is the version prod has it
   registered under (⊥ compared against prod's SQL — no access).
+- **MCP de Supabase = solo lectura contra prod**: `.mcp.json` registra únicamente `supabase-wrapper-prod-readonly` (`--mode=prod`; no hay proyecto de dev en la nube, todo proyecto de la nube es producción). Sirve para consultar (`list_tables`, `execute_sql` con `SELECT`, logs, advisors), nunca para escribir. Necesita `SUPABASE_PROD_REF` y `SUPABASE_ACCESS_TOKEN` en `.env` (ver `.env.example`). Una migración nueva es un archivo `<14 dígitos>_<nombre>.sql` en `supabase/migrations/`, probado con `supa db reset` / `npm run test:sql`, y llega a prod solo por el CI de arriba.
 - Access per app: `"cv-formatter".estado_editor()` (`si` | `sin_acceso` | `sin_2fa`) + `SinAcceso` / `Sin2FA`
   screens (UX only; policies are the rule). `tengo_acceso()` sigue existiendo (solo acceso, sin 2FA).
   SQL test: `npm run test:sql` (corre cada `supabase/tests/*.sql` en su transacción con ROLLBACK).

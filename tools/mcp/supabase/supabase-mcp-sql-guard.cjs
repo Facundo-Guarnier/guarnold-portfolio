@@ -158,7 +158,16 @@ const BLOQUE_DO = /^do\b/i
 const SELECT_INTO = /^(?:select|with)\b[\s\S]*\binto\b/i
 
 /** Verbos que ESCRIBEN datos. Prohibidos solo en el server de prod (`--read-only`). */
-const ESCRITURA_INICIAL = /^(insert|update|delete|merge|copy|call|set\s+role|set\s+session)\b/i
+// `set`/`reset`/`begin`/`start` van porque pueden cambiar el modo de la sesion o de la
+// transaccion (`SET TRANSACTION READ WRITE`, `SET default_transaction_read_only = off`).
+const ESCRITURA_INICIAL =
+  /^(insert|update|delete|merge|copy|call|set\s+role|set\s+session|set|reset|begin|start)\b/i
+
+/**
+ * `set_config(...)` cambia configuracion de sesion (p.ej. `default_transaction_read_only`)
+ * desde adentro de un SELECT. Se busca en la sentencia neutralizada (los literales ya no estan).
+ */
+const SET_CONFIG = /\bset_config\s*\(/i
 
 /** CTE que envuelve una escritura: `with x as (delete ... returning *) select ...`. */
 const CTE_ESCRITURA = /^with\b[\s\S]*\b(insert|update|delete)\b/i
@@ -208,6 +217,9 @@ function detectarEscritura(query) {
     }
     if (CTE_ESCRITURA.test(sentencia)) {
       return { bloqueado: true, razon: 'CTE con escritura', sentencia: recorte(sentencia) }
+    }
+    if (SET_CONFIG.test(sentencia)) {
+      return { bloqueado: true, razon: 'SET_CONFIG', sentencia: recorte(sentencia) }
     }
   }
 
