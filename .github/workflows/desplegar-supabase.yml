@@ -107,7 +107,7 @@ jobs:
           NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
         run: |
           if [ -z "$NETLIFY_BUILD_HOOK" ]; then
-            echo "⊘ NETLIFY_BUILD_HOOK ⊥ configurado: el front lo construye Netlify por su cuenta (puede adelantarse a la base)."
+            echo "⊘ NETLIFY_BUILD_HOOK ⊥ configurado: el front lo construye Netlify por su cuenta. Es lo esperado, ⊥ es un problema."
             exit 0
           fi
           curl -fsS -X POST -d '{}' "$NETLIFY_BUILD_HOOK?trigger_title=supabase-desplegado-$GITHUB_SHA"

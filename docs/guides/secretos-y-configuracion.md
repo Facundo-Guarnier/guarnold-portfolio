@@ -132,8 +132,8 @@ Las plantillas de los mails de Auth **no se editan en el panel**: viven en el re
 Scoped personal access token, exact permissions: 🔗 `despliegue-supabase.md §Token`. Only repos that
 deploy to Supabase get it (a site without migrations/functions ⊥ needs it).
 
-## Pending pattern: build hook
+## Build hook de Netlify: ⊥ se usa
 
-`NETLIFY_BUILD_HOOK` in the `produccion` environment lets the deploy CI publish the front **after**
-the DB is migrated (today: merge with `[skip netlify]` and publish by hand). 🔗
+`NETLIFY_BUILD_HOOK` es opcional y ⊥ se carga: que el front salga 1 o 2 minutos antes que la base
+⊥ es un problema (decisión del owner, 2026-12-17). ⊥ pedirlo ni advertirlo. 🔗
 `despliegue-supabase.md §Front`.

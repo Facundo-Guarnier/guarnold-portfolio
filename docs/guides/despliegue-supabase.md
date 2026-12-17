@@ -146,19 +146,14 @@ Install in an existing repo: copy `tools/deploy/`, the workflow and its test →
 `supabase/despliegue.json` → run `--plan` against prod **read-only** → fix every stop it prints →
 environment `produccion` → merge. ⊥ skip the `--plan`: it's where 26 re-runs were caught.
 
-## Front (Netlify) — after the DB, ⊥ before
+## Front (Netlify) — ⊥ es un problema, ⊥ advertirlo
 
-Netlify builds `main` on its own, in parallel ∴ the front can go live **before** the migration it
-needs. Two ways:
+Netlify compila `main` por su cuenta, en paralelo con el despliegue de la base. La diferencia es de
+1 o 2 minutos. **Decisión del owner (2026-12-17): ⊥ es un problema real.** Si la migración falla, se
+vuelve al deploy anterior en Netlify y queda el front viejo andando.
 
-- **Expand/contract** (always good practice): migrations that the OLD front tolerates. Enough when
-  the change is additive.
-- **Hook**: Netlify → Build hooks → create one → `NETLIFY_BUILD_HOOK` secret. Then make Netlify skip
-  its own git builds, keeping hook builds: Site settings → Build → **Ignore builds** =
-  `[ -z "$INCOMING_HOOK_TITLE" ]` (exit 0 = skip). ⚠️ Order: hook secret FIRST, ignore rule second —
-  the other way round there are no deploys at all. Bonus: exactly one paid build per release.
-  ⚠️ ⊥ measured yet (from Netlify's docs: hook builds get `INCOMING_HOOK_*` env vars; ignore exit
-  0 = cancel). Confirm on the first release: one push → zero git builds, one hook build.
+🔴 Un agente ⊥ lo reporta como riesgo, hueco ni pendiente, ⊥ propone `NETLIFY_BUILD_HOOK` ni pide
+cargar ese secreto. El paso del workflow que lo usa es opcional y queda apagado.
 
 ## Local test (disposable DB)
 
