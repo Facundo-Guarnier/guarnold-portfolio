@@ -1,19 +1,22 @@
 name: CI
 
-# Tipos, tests y build en cada PR y push a dev/main. El deploy lo hace Netlify.
-# Sin lint: el repo no tiene script `lint`. Los tests de integracion (Supabase local) y E2E se corren a mano.
-
+# 💸 Lo liviano (typecheck, tests, build) corre solo en push a `dev`: el check queda en el SHA y el PR
+# a `main` lo muestra sin volver a correr. Lo pesado (Supabase en Docker + SQL + integración + e2e)
+# corre solo en el PR a `main`: abrirlo al final, con todo listo, porque cada push con el PR abierto
+# lo repite. Sin lint: el repo no tiene script `lint`. El deploy del front lo hace Netlify.
+# 🔗 guarnold-hub/base-proyectos/docs/guides/ci-minutos.md
 on:
-  pull_request:
-    branches: [main, dev]
   push:
-    branches: [main, dev]
+    branches: [dev]
+    paths-ignore: ["**/*.md", "docs/**"]
+  pull_request:
+    branches: [main]
 
-# Solo lectura: el CI ⊥ escribe nada del repo.
+# Token de solo lectura: el CI no escribe nada en el repo.
 permissions:
   contents: read
 
-# Un PR/push nuevo cancela la corrida previa del mismo ref.
+# Un PR/push nuevo cancela la corrida previa del mismo ref: no se acumulan colas de CI.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -21,6 +24,7 @@ concurrency:
 jobs:
   verificar:
     name: Typecheck, tests y build
+    if: github.event_name == 'push' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -30,7 +34,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: 22
           cache: npm
 
       - name: Instalar dependencias
@@ -44,3 +48,73 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  base-y-e2e:
+    name: SQL, integración y E2E con Supabase local
+    # Solo en PR a `main`, a propósito: es la puerta antes del despliegue, y levantar Supabase en
+    # Docker cuesta minutos que un push a `dev` ⊥ justifica.
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    # Fijado a 24.04, ⊥ `ubuntu-latest`: Playwright puede ⊥ soportar la imagen nueva (en GuarNote,
+    # el 2026-12-04, `latest` pasó a 26.04 y Chromium ⊥ se instalaba). Subir junto con Playwright.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      # `preparar-stack.mjs` lee las migraciones `*_plataforma_*` de este checkout (en local, de `../guarnold-id`).
+      GUARNOLD_ID_REPO: ${{ github.workspace }}/guarnold-id
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # `plataforma` (cuenta central, `has_app_access`) es del repo guarnold-id, que es privado:
+      # hace falta un token con lectura de contenido SOLO de ese repo (secret GUARNOLD_ID_TOKEN).
+      - name: Checkout guarnold-id (migraciones de plataforma)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Facundo-Guarnier/guarnold-id
+          token: ${{ secrets.GUARNOLD_ID_TOKEN }}
+          path: guarnold-id
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      # `npm ci` ANTES de instalar el browser: `npx playwright` necesita el paquete del lockfile.
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar browsers de Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.115.0
+
+      # Base NUEVA en el runner. `db:local` corre `supabase start` (en CI `stack-local.mjs` usa
+      # `supabase`, ⊥ `supa`), aplica las migraciones de plataforma y TODAS las de supabase/migrations
+      # desde cero, y deja las cuentas de prueba y `.env.docker.local`. Si una migración ⊥ aplica
+      # sobre el esquema limpio, el job muere acá y ⊥ en el despliegue a prod. ⊥ toca la nube.
+      - name: Levantar Supabase y aplicar migraciones
+        run: npm run db:local
+
+      - name: Pruebas SQL
+        run: npm run test:sql
+
+      - name: Tests de integración
+        run: npm run test:integracion
+
+      - name: Tests E2E
+        run: npm run test:e2e
+
+      - name: Subir reporte de Playwright
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

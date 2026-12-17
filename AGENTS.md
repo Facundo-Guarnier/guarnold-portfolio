@@ -195,6 +195,9 @@ Notas:
   repo de guarnold-id (cuenta central) y tiene que existir **antes** de las migraciones de acá.
   `tools/local/preparar-stack.mjs` lee todas las `../guarnold-id/supabase/migrations/*_plataforma_*.sql`
   en orden de versión (⊥ copia: dos copias divergen). Otro lugar: `GUARNOLD_ID_REPO=/ruta`.
+- **CI** (`.github/workflows/ci.yml`): push a `dev` = typecheck + tests + build; PR a `main` = `db:local` (Supabase
+  del runner, CLI 2.115.0) + `test:sql` + `test:integracion` + `test:e2e`. El job pesado clona guarnold-id (privado)
+  con el secret `GUARNOLD_ID_TOKEN` y apunta `GUARNOLD_ID_REPO` a ese checkout.
 - **`supabase/roles.sql`** crea el esquema `cv-formatter` vacío al arrancar: PostgREST ⊥ arranca si
   un esquema de `api.schemas` ⊥ existe (503), y las migraciones corren después de la API.
 - Las migraciones se registran en `supabase_migrations.schema_migrations` (la tabla del CLI), así que
