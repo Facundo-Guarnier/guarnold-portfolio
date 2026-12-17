@@ -4,12 +4,17 @@ on:
   push:
     branches-ignore:
       - main
+      # `dependabot/**` ! quedar afuera: este job pushea un commit y Dependabot deja de rebasear
+      # una rama que modificó otro actor (el PR se congela).
+      - "dependabot/**"
     paths-ignore:
       - "package.json"
 
 jobs:
   update-metadata:
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:

@@ -236,8 +236,7 @@ function buildSchemaChangeError(reason) {
 }
 
 /**
- * Compat con el wrapper legacy (`supabase-mcp-wrapper(funcionaba con codex).cjs`), que
- * ⊥ lo lanza ninguna config pero sigue importando este nombre. Reimplementado sobre el
+ * Compat con un wrapper anterior que importaba este nombre (hoy nada lo importa). Reimplementado sobre el
  * analizador nuevo ∴ ya ⊥ tiene los falsos positivos de la version vieja.
  */
 function analyzeSqlQuery(query) {

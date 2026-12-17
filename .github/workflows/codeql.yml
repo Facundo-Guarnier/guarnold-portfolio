@@ -16,8 +16,7 @@
 name: CodeQL
 
 on:
-  pull_request:
-    branches: [main, dev]
+  # 💸 Sin `pull_request`: el push a `dev` ya analiza ese SHA y el PR lo muestra (🔗 docs/guides/ci-minutos.md del hub).
   # Mismo criterio que `ci.yml`: se trabaja en `dev` y a `main` se entra por PR. Pero aca ⊥ va
   # `push: [main]` — el merge a `main` ya paso por el PR y volver a escanear el mismo arbol es
   # pagar dos veces el mismo minuto sin hallazgo nuevo posible.
@@ -40,6 +39,7 @@ on:
 jobs:
   analyze:
     name: Analisis CodeQL (javascript-typescript)
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     # ⏱️ Un analisis de una SPA tipica corre en 3-6 min. El timeout ⊥ es paranoia: sin el, una
     # corrida colgada quema los 360 min de default — en repo privado, eso es factura.

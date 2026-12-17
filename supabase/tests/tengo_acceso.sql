@@ -1,10 +1,9 @@
--- Prueba de acceso por app de cv-formatter, contra el stack EFÍMERO de Docker (⊥ dev, ⊥ prod).
--- Aplica las migraciones del repo DENTRO de la transacción y hace ROLLBACK: ⊥ deja nada.
+-- Prueba de acceso por app de cv-formatter, contra el stack LOCAL (Docker en el server, vía `supa`; ⊥ prod).
+-- Corre sobre las migraciones ya aplicadas por `db:local` y hace ROLLBACK: ⊥ deja nada.
 --
 -- Correrla (el stack de guarnote ya tiene `plataforma`):
---   cat supabase/migrations/*.sql supabase/tests/tengo_acceso.sql | \
---     docker exec -i supabase_db_guarnote psql -U postgres -q -v ON_ERROR_STOP=1
--- (el .sql de migración abre su propio contexto: este archivo abre BEGIN al final de ellas, ver abajo)
+--   npm run db:local && npm run test:sql
+-- (`test:sql` corre cada supabase/tests/*.sql contra el stack local de `supa`, en su propia transacción)
 --
 -- Qué tiene que salir (todas las aserciones pasan, o `psql` aborta con la que falló):
 --   conAcceso: tengo_acceso() = true · puede escribir el CV

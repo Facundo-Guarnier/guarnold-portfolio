@@ -1,15 +1,15 @@
 name: Gitleaks
 
-# Escanea SOLO lo que trae el PR (o el push): el rango base..head. El pre-commit ya corre gitleaks,
-# pero se salta con `--no-verify`; esto es el control que no se puede saltear.
+# Escanea SOLO lo que trae el push: el rango before..sha. Este repo no tiene pre-commit de gitleaks:
+# este workflow es el control de secretos.
 # Binario oficial del release con sha256 fijado (⊥ gitleaks-action: su licencia pide cuenta paga en orgs).
-# La configuracion es la del repo: `.gitleaksignore` (fingerprints de falsos positivos).
+# Sin configuracion propia (usa las reglas por defecto); si aparece un falso positivo, se agrega un
+# `.gitleaksignore` con su fingerprint.
 
+# 💸 Solo `push: [dev]`: lo que llega a `main` ya pasó por acá (🔗 docs/guides/ci-minutos.md del hub).
 on:
-  pull_request:
-    branches: [main, dev]
   push:
-    branches: [main, dev]
+    branches: [dev]
 
 # Solo lectura: el job ⊥ escribe nada.
 permissions:
@@ -28,6 +28,7 @@ env:
 jobs:
   gitleaks:
     name: Secretos en el rango del PR o push
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

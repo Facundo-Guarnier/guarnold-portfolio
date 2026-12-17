@@ -135,7 +135,7 @@ if (!fs.existsSync(path.join(PROJECT_DIR, '.git'))) {
 //
 // 0.10.0 es la version con la que se valido el flujo end-to-end (2026-08-19).
 // Al actualizar: subir este numero, correr una migracion de prueba y verificar que
-// el archivo se renombre solo. Ver .agents/tasks/2026-0073.md
+// el archivo se renombre solo. Ver la tarea #2026-0073 en GuarNote.
 // ─────────────────────────────────────────────────────────────────────────────
 const MCP_SERVER_PKG = '@supabase/mcp-server-supabase'
 const MCP_SERVER_VERSION = '0.10.0'

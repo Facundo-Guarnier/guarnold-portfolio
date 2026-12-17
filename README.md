@@ -22,9 +22,9 @@ editor puede importar.
 
 ## Requisitos
 
-- Node.js 20 o superior
+- Node.js 22 o superior
 - npm 10 o superior
-- Para el stack local de base de datos: el comando `supa` (Docker corre en el server, no en esta PC; ver `AGENTS.md`, «Base local»). Sin acceso al server, el CLI de Supabase con Docker propio
+- Para el stack local de base de datos: el comando `supa` (Docker corre en el server, no en esta PC; ver `AGENTS.md`, «Base local»). Sin acceso al server no hay base local.
 
 ## Instalación
 

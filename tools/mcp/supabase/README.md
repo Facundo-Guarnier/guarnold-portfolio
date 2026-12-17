@@ -15,7 +15,6 @@ Wrapper pins the PRODUCTION project from `.env` (`SUPABASE_PROD_REF`) and is rea
 - Wrapper: `tools/mcp/supabase/supabase-mcp-wrapper.cjs`.
 - Guard: `tools/mcp/supabase/supabase-mcp-sql-guard.cjs` — **the wrapper `require`s it.** Copy BOTH:
   w/o the guard the wrapper dies on start (`Cannot find module`) and the server just ⊥ appears.
-- Test: `supabase-mcp-sql-guard.test.ts`.
 
 > History: an older, unanchored guard (`/create/` → rejected `SELECT ... WHERE motivo = 'create'`)
 > that nothing `require`d was deleted 2026-08-28. The current one was rebuilt and IS wired in.
