@@ -67,7 +67,7 @@ Git, PR, Supabase, tareas, «listo» y estilo de trabajo están en el bloque com
   policies). ⊥ renombrar: la base es compartida y el nombre quedó en prod. El nombre del repo es el único
   que cambió.
 - **Prod deploy = the CI** (`.github/workflows/desplegar-supabase.yml`, on merge to `main`): ⊥ `supabase db push`, ⊥ by hand.
-  Config: `supabase/despliegue.json`. El modo de prueba contra una base local (`SUPABASE_DEPLOY_DB=docker:<contenedor>`) hace el `docker exec` por ssh al server (anfitrión de `STACK_SSH`/`SUPA_HOST` o el alias de `supa`; en CI, `docker` local). Planear el despliegue real se hace en CI.
+  Config: `supabase/despliegue.json`. El modo de prueba contra una base local (`SUPABASE_DEPLOY_DB=docker:<contenedor>`) hace el `docker exec` por ssh al server (anfitrión de `STACK_SSH`/`SUPA_HOST` o el alias de `supa`; en CI, `docker` del runner; fuera de CI sin anfitrión falla, sin caer a Docker local). Planear el despliegue real se hace en CI.
   Migrations = `<14 digits>_<name>.sql`. The first one is `20260115000436_…`: that is the version prod has it
   registered under (⊥ compared against prod's SQL — no access).
 - **MCP de Supabase = solo lectura contra prod**: `.mcp.json` registra únicamente `supabase-wrapper-prod-readonly` (`--mode=prod`; no hay proyecto de dev en la nube, todo proyecto de la nube es producción). Sirve para consultar (`list_tables`, `execute_sql` con `SELECT`, logs, advisors), nunca para escribir. Necesita `SUPABASE_PROD_REF` y `SUPABASE_ACCESS_TOKEN` en `.env` (ver `.env.example`). Una migración nueva es un archivo `<14 dígitos>_<nombre>.sql` en `supabase/migrations/`, probado con `supa db reset` / `npm run test:sql`, y llega a prod solo por el CI de arriba.

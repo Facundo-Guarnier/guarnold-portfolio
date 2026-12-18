@@ -9,29 +9,29 @@
  * aplica: la aplica el CI cuando el commit llega a `main`. Probala ANTES en el stack efímero.
  */
 
-import { existsSync, renameSync } from "node:fs";
-import { join } from "node:path";
-import { leerMigracionesLocales, nombreDePromocion } from "./plan-supabase.mjs";
+import { existsSync, mkdirSync, renameSync } from 'node:fs'
+import { join } from 'node:path'
+import { leerMigracionesLocales, nombreDePromocion } from './plan-supabase.mjs'
 
-const desc = process.argv[2]?.replace(/\.sql$/, "");
+const desc = process.argv[2]?.replace(/\.sql$/, '')
 if (!desc) {
   console.error(
-    "Uso: promover-migracion.mjs <desc>   (el borrador supabase/migrations-draft/<desc>.sql)",
-  );
-  process.exit(2);
+    'Uso: promover-migracion.mjs <desc>   (el borrador supabase/migrations-draft/<desc>.sql)'
+  )
+  process.exit(2)
 }
 
-const borrador = join("supabase", "migrations-draft", `${desc}.sql`);
+const borrador = join('supabase', 'migrations-draft', `${desc}.sql`)
 if (!existsSync(borrador)) {
-  console.error(`✖ ⊥ existe ${borrador}`);
-  process.exit(1);
+  console.error(`✖ ⊥ existe ${borrador}`)
+  process.exit(1)
 }
 
-const dir = join("supabase", "migrations");
-const { migraciones } = leerMigracionesLocales(dir);
+const dir = join('supabase', 'migrations')
+const { migraciones } = leerMigracionesLocales(dir)
 if (migraciones.some((m) => m.nombre === desc)) {
-  console.error(`✖ Ya hay una migración llamada ${desc} en ${dir}: elegí otra descripción.`);
-  process.exit(1);
+  console.error(`✖ Ya hay una migración llamada ${desc} en ${dir}: elegí otra descripción.`)
+  process.exit(1)
 }
 
 const destino = join(
@@ -39,9 +39,11 @@ const destino = join(
   nombreDePromocion(
     desc,
     new Date(),
-    migraciones.map((m) => m.version),
-  ),
-);
-renameSync(borrador, destino);
-console.log(`✓ ${borrador} → ${destino}`);
-console.log("  La aplica el CI al llegar a main. ⊥ la apliques a mano.");
+    migraciones.map((m) => m.version)
+  )
+)
+// La primera promoción de un repo ⊥ tiene carpeta todavía: sin esto `renameSync` tira ENOENT.
+mkdirSync(dir, { recursive: true })
+renameSync(borrador, destino)
+console.log(`✓ ${borrador} → ${destino}`)
+console.log('  La aplica el CI al llegar a main. ⊥ la apliques a mano.')
