@@ -90,13 +90,13 @@ Sections (skip N/A, keep order):
      a failed query leaves `[]` like an empty one. `empty` says what's missing **& the action that
      fills it**. Use `src/components/estado/` 🔗 `tools/estado/`.
    - **What's NOT drawn**: pagination, permissions, filters, what's lost going back. The
-     behavior a mockup ⊥ shows is the one that ⊥ gets built. 🔗 `docs/principles/design-workflow.md`.
+     behavior a mockup ⊥ shows is the one that ⊥ gets built. 🔗 `guarnold-hub/base-proyectos/docs/principles/design-workflow.md` (del hub).
    - **The flow**: screen → screen with **labeled** transitions ("taps Enter", ⊥ a bare "→"). A
      transition you can't label = a step ⊥ decided yet → §8 open question.
    - **Mobile**: what changes at 390 px. The width nobody looks at while writing.
    - **Where it'll be SEEN**: the flow-board story to build (`src/stories/`, 🔗 `tools/stories/`).
      The mockup IS that story over the real components — ⊥ a `prototypes/` folder to move later
-     (🔗 `docs/principles/herramientas-en-silo.md`).
+     (🔗 `guarnold-hub/base-proyectos/docs/principles/herramientas-en-silo.md`, del hub).
 8. **Preguntas abiertas / decisiones de diseño pendientes** — table, IDs `O1, O2…` + impact.
 9. **Fuera de alcance ahora (futuro)** — deferred, w/ why + where its spec lives.
 10. **Secuencia sugerida de implementación** — ordered steps; note each step drops to Cavekit task + migration on exec.

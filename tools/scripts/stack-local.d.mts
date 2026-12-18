@@ -24,7 +24,12 @@ export function anfitrionDocker(opciones?: {
   leerCache?: () => string | null
 }): string | null
 export function leerCacheSupa(): string | null
-export function comandoDocker(args: string[], anfitrion?: string | null): [string, string[]]
+export const MENSAJE_SIN_SERVER: string
+export function comandoDocker(
+  args: string[],
+  anfitrion?: string | null,
+  env?: Record<string, string | undefined>
+): [string, string[]]
 export function projectIdDeConfig(raiz?: string): string | null
 export function contenedorDb(projectId: string): string
 export function ejecutarPsql(

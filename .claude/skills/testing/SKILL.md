@@ -91,7 +91,7 @@ Obligatorio:
 - Testear RLS en unit: el unit sobre `can()` es un espejo de la UX, no la frontera. RLS va a integración
   contra Supabase local.
 - Bugs que solo aparecen con el click (hover, focus, overlay, `pointer-events`): jsdom no tiene layout.
-  Van al arnés de navegador (`docs/guides/browser-exploration-harness.md`).
+  Van al arnés de navegador (`guarnold-hub/base-proyectos/docs/guides/browser-exploration-harness.md`, guía del hub).
 - Perseguir 100 % de cobertura. Se persiguen tests que fallan si la lógica se rompe.
 - Editar código bajo prueba "para hacerlo testeable" sin avisar.
 - Crear IDs de tarea.

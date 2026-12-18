@@ -13,14 +13,16 @@ describe('elegirCli', () => {
   it('en CI usa supabase aunque supa exista', () => {
     expect(elegirCli({ env: { CI: 'true' }, tieneSupa: true })).toBe('supabase')
   })
-  it('SUPABASE_CLI=supabase fuerza supabase', () => {
-    expect(elegirCli({ env: { SUPABASE_CLI: 'supabase' }, tieneSupa: true })).toBe('supabase')
+  it('fuera de CI, SUPABASE_CLI=supabase es un error: no hay CLI local', () => {
+    expect(() => elegirCli({ env: { SUPABASE_CLI: 'supabase' }, tieneSupa: true })).toThrow(
+      /sin acceso al server/
+    )
   })
   it('con supa en el PATH usa supa', () => {
     expect(elegirCli({ env: {}, tieneSupa: true })).toBe('supa')
   })
-  it('sin supa usa supabase', () => {
-    expect(elegirCli({ env: {}, tieneSupa: false })).toBe('supabase')
+  it('fuera de CI y sin supa falla en vez de caer a supabase local', () => {
+    expect(() => elegirCli({ env: {}, tieneSupa: false })).toThrow(/sin acceso al server/)
   })
   it('CI gana sobre SUPABASE_CLI=supa', () => {
     expect(elegirCli({ env: { CI: '1', SUPABASE_CLI: 'supa' }, tieneSupa: true })).toBe('supabase')
@@ -74,8 +76,11 @@ describe('anfitrionDocker', () => {
 })
 
 describe('comandoDocker', () => {
-  it('sin anfitrion es docker local', () => {
-    expect(comandoDocker(['ps'], null)).toEqual(['docker', ['ps']])
+  it('sin anfitrion en CI es el docker del runner', () => {
+    expect(comandoDocker(['ps'], null, { CI: 'true' })).toEqual(['docker', ['ps']])
+  })
+  it('sin anfitrion fuera de CI falla en vez de usar docker local', () => {
+    expect(() => comandoDocker(['ps'], null, {})).toThrow(/sin acceso al server/)
   })
   it('con anfitrion va por ssh y cita cada argumento', () => {
     const [cmd, args] = comandoDocker(['exec', 'c', 'psql', '-c', "select 'a b'"], 'alias')

@@ -17,8 +17,10 @@ Este bloque es idéntico en todos los repos del owner: se copia literal desde la
 ### Git
 
 - Los commits van en `dev`, con staging explícito (`git add <archivo>`, nunca `git add -A` ni `git add .`) y solo cuando la tarea está completa y verificada.
-- `main` es producción: entra solo por PR desde `dev`, y el merge lo autoriza el owner para ese PR puntual. Nunca un commit ni un push directo a `main`. El agente tampoco hace `git push` a `dev` si el owner no lo pidió.
+- `main` es producción: entra solo por PR desde `dev`, y el merge lo autoriza el owner para ese PR puntual. Nunca un commit ni un push directo a `main`.
+- Con la tarea completa y verificada, el agente commitea y pushea a `dev` (o a la rama de trabajo que corresponda) sin esperar que se lo pidan; nunca a `main`.
 - El PR se abre solo cuando el owner pide el merge y lo siguiente es mergearlo. Un PR abierto corre GitHub Actions en cada push a `dev` y los minutos son limitados: no se abre «para ir adelantando».
+- Antes de commitear se verifica en qué rama está el checkout, y antes de afirmar que un repo está al día o atrasado se hace `git fetch`.
 - Nunca `--no-verify` para esquivar un hook.
 
 ### Supabase
@@ -227,7 +229,7 @@ o ⊥ hay configuración (`supabaseConfigurado`), usa `src/data/content.yml`. �
 
 ## Mails transaccionales (Resend)
 
-Si la app manda mails (de Auth o propios), seguir las guías copiadas de la plantilla del hub: `docs/guides/secretos-y-configuracion.md` (dos claves: #1 para el SMTP de Supabase, #2 para el servidor propio), `docs/guides/dns-email-dominio.md` (dominio y DNS) y `docs/guides/transactional-emails.md` (Edge Function o Netlify).
+Si la app manda mails (de Auth o propios), seguir las guías del hub: `guarnold-hub/base-proyectos/docs/guides/secretos-y-configuracion.md` (dos claves: #1 para el SMTP de Supabase, #2 para el servidor propio), `guarnold-hub/base-proyectos/docs/guides/dns-email-dominio.md` (dominio y DNS) y `guarnold-hub/base-proyectos/docs/guides/transactional-emails.md` (Edge Function o Netlify).
 
 ## Learnings
 

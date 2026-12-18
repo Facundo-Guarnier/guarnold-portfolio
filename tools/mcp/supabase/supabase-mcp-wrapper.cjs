@@ -135,7 +135,7 @@ if (!fs.existsSync(path.join(PROJECT_DIR, '.git'))) {
 //
 // 0.10.0 es la version con la que se valido el flujo end-to-end (2026-08-19).
 // Al actualizar: subir este numero, correr una migracion de prueba y verificar que
-// el archivo se renombre solo. Ver la tarea #2026-0073 en GuarNote.
+// el archivo se renombre solo.
 // ─────────────────────────────────────────────────────────────────────────────
 const MCP_SERVER_PKG = '@supabase/mcp-server-supabase'
 const MCP_SERVER_VERSION = '0.10.0'
@@ -687,7 +687,7 @@ validateSupabaseConnection()
                       `Este MCP es la base de PRODUCCION y es de SOLO LECTURA. Solo SELECT.\n` +
                         `La escritura la rechaza Postgres, ⊥ este guard: no se puede forzar.\n\n` +
                         `Para cambiar datos o esquema: trabaja en la base local (supa) y que\n` +
-                        `el cambio llegue a prod por migracion + CI/CD. Ver AGENTS.md §1b y MIGRATIONS.md.`,
+                        `el cambio llegue a prod por migracion + CI/CD. Ver AGENTS.md y la skill db-new-migrations.`,
                       true
                     )
                   ) + '\n'

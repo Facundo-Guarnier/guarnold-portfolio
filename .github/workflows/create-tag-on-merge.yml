@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   tag-version:
-    uses: Facundo-Guarnier/guarnold-hub/.github/workflows/create-tag-on-merge.yml@76327aabfd4119adc933211a7fe8c1f80a2f0546 # dev 2026-10-11
+    uses: Facundo-Guarnier/guarnold-hub/.github/workflows/create-tag-on-merge.yml@4c6cfd99268e7f1ac90ddcfc2ae3be8623d66d16 # dev 2026-12-17
     secrets: inherit
     permissions:
       contents: write # crear el tag

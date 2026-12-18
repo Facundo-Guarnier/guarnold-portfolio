@@ -3,9 +3,9 @@
  *
  * El CLI se elige asi, en este orden:
  *   1. En CI (`process.env.CI`): `supabase`. El Docker es el del runner y todo es local.
- *   2. `SUPABASE_CLI=supabase` (o `=supa`): manda la variable.
- *   3. Si `supa` esta en el PATH: `supa` (corre el CLI en el server y abre tuneles a 127.0.0.1).
- *   4. Si no: `supabase`.
+ *   2. Fuera de CI solo vale `supa` (corre el CLI en el server y abre tuneles a 127.0.0.1).
+ *   3. Fuera de CI y sin `supa` en el PATH (o con `SUPABASE_CLI=supabase`): error. Sin acceso al
+ *      server no hay base local: nunca se cae a `supabase` ni a `docker` locales.
  *
  * Con `supa` los puertos locales son tuneles, asi que alcanza con conectarse a 127.0.0.1 con la
  * `DB_URL` que da `status -o env`. Si ademas no hay `psql` en la PC, `psql` corre DENTRO del
@@ -30,16 +30,19 @@ export function hayComando(nombre) {
   return r.status === 0
 }
 
+export const MENSAJE_SIN_SERVER =
+  'sin acceso al server no hay base local: fuera de CI solo se usa `supa` (el Docker es el del server). No se cae a `supabase` ni a `docker` locales.'
+
 /**
- * Funcion pura: que CLI usar dado el entorno y si `supa` existe.
+ * Funcion pura: que CLI usar dado el entorno y si `supa` existe. Fuera de CI, sin `supa` (o con
+ * `SUPABASE_CLI=supabase`) lanza un error en vez de caer al CLI local.
  * @param {{ env?: Record<string, string | undefined>, tieneSupa?: boolean }} [opciones]
  * @returns {'supabase' | 'supa'}
  */
 export function elegirCli({ env = process.env, tieneSupa = false } = {}) {
   if (env.CI) return 'supabase'
-  const forzado = env.SUPABASE_CLI?.trim()
-  if (forzado === 'supabase' || forzado === 'supa') return forzado
-  return tieneSupa ? 'supa' : 'supabase'
+  if (env.SUPABASE_CLI?.trim() === 'supabase' || !tieneSupa) throw new Error(MENSAJE_SIN_SERVER)
+  return 'supa'
 }
 
 /** El CLI elegido para esta maquina. */
@@ -159,11 +162,15 @@ export function leerCacheSupa() {
 const comillas = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`
 
 /**
- * `[comando, args]` para correr `docker <args>`: por ssh al anfitrion, o local si no hay.
+ * `[comando, args]` para correr `docker <args>`: por ssh al anfitrion; `docker` local solo en CI
+ * (el del runner). Fuera de CI y sin anfitrion lanza un error.
  * @returns {[string, string[]]}
  */
-export function comandoDocker(args, anfitrion = anfitrionDocker()) {
-  if (!anfitrion) return ['docker', args]
+export function comandoDocker(args, anfitrion = anfitrionDocker(), env = process.env) {
+  if (!anfitrion) {
+    if (env.CI) return ['docker', args]
+    throw new Error(MENSAJE_SIN_SERVER)
+  }
   return [
     'ssh',
     [

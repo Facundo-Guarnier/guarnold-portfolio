@@ -235,20 +235,10 @@ function buildSchemaChangeError(reason) {
   ].join(' ')
 }
 
-/**
- * Compat con un wrapper anterior que importaba este nombre (hoy nada lo importa). Reimplementado sobre el
- * analizador nuevo ∴ ya ⊥ tiene los falsos positivos de la version vieja.
- */
-function analyzeSqlQuery(query) {
-  const ddl = detectarDDL(query)
-  return ddl.bloqueado ? { allowed: false, reason: ddl.razon } : { allowed: true }
-}
-
 module.exports = {
   neutralizar,
   sentenciasDe,
   detectarDDL,
   detectarEscritura,
   buildSchemaChangeError,
-  analyzeSqlQuery,
 }

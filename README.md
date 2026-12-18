@@ -73,7 +73,7 @@ npm run preview    # sirve dist/ con las cabeceras de public/_headers
 
 El sitio se publica en Netlify. Las cabeceras de seguridad están en `public/_headers` y el SPA fallback en
 `public/_redirects`. Los cambios de base de datos viajan por la CI de Supabase (`.github/workflows/desplegar-supabase.yml`),
-al mergear a `main`. Ver `docs/guides/despliegue-supabase.md`.
+al mergear a `main`. Ver `guarnold-hub/base-proyectos/docs/guides/despliegue-supabase.md`.
 
 ## Estructura
 
