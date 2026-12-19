@@ -3,7 +3,7 @@
  * desplegar-supabase.mjs — lleva a Supabase (nube) lo que entró a `main`: migraciones pendientes,
  * edge functions cambiadas, y antes de nada, que los secretos que el código necesita existan.
  *
- * 🔗 `docs/guides/despliegue-supabase.md` — por qué ⊥ es `supabase db push`, el orden, y qué
+ * 🔗 `guarnold-hub/base-proyectos/docs/guides/despliegue-supabase.md` — por qué ⊥ es `supabase db push`, el orden, y qué
  * hacer cuando frena. La lógica que decide vive en `plan-supabase.mjs` (testeada sin red).
  *
  * Uso (desde la raíz del repo):
@@ -261,7 +261,7 @@ if (plan.fueraDeOrden.length) {
     ...plan.fueraDeOrden.map((m) => m.archivo),
     'Suele ser historial de otro proyecto o un archivo con la versión equivocada. Si de verdad',
     'hay que aplicarlo, dale una versión nueva (posterior a todo) con su nombre. Si es historia',
-    'que ⊥ se puede reconciliar, ver `migraciones.base` en docs/guides/despliegue-supabase.md.',
+    'que ⊥ se puede reconciliar, ver `migraciones.base` en guarnold-hub/base-proyectos/docs/guides/despliegue-supabase.md.',
   ])
 }
 for (const p of plan.pendientes) {

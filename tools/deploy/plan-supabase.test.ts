@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
  * La lógica que decide QUÉ se despliega a Supabase. Sin red: si esto se equivoca, se aplica algo
  * en producción que ⊥ debía (o se saltea algo que sí).
  *
- * 🔗 `docs/guides/despliegue-supabase.md`
+ * 🔗 `guarnold-hub/base-proyectos/docs/guides/despliegue-supabase.md`
  */
 
 // La raíz se busca hacia arriba: este archivo vive en `tools/deploy/` en la plantilla y en

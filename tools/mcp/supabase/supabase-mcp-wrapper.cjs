@@ -346,7 +346,7 @@ let accessToken
 try {
   const homeDir = process.env.USERPROFILE || process.env.HOME
 
-  // OPCIÓN 1: Variable de entorno (la inyecta `infisical run`; ver docs/guides/gestion-de-secretos.md)
+  // OPCIÓN 1: Variable de entorno (la inyecta `infisical run`; ver guarnold-hub/base-proyectos/docs/guides/gestion-de-secretos.md)
   // Va PRIMERO a propósito: si el proceso arrancó con secretos inyectados, esos ganan sobre un
   // .env que puede haber quedado viejo en disco. Al revés, un .env olvidado pisaría en silencio
   // al gestor de secretos — el fallback ganándole a la fuente de verdad.

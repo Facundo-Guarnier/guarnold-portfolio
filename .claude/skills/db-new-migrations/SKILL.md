@@ -58,8 +58,8 @@ vuelve a probar. Una vez commiteada, el cambio va en una migración nueva (`supa
 ## Documentos de referencia
 
 Los lee quien los tenga; viven en el hub (`guarnold-hub/base-proyectos/…`) y ⊥ siempre se copiaron
-al repo: `MIGRATIONS.md` §One road, `docs/guides/despliegue-supabase.md`,
-`docs/guides/supabase-local-dev.md`. Si el repo tiene su propia copia, esa manda.
+al repo: `MIGRATIONS.md` §One road, `guarnold-hub/base-proyectos/docs/guides/despliegue-supabase.md`,
+`guarnold-hub/base-proyectos/docs/guides/supabase-local-dev.md`. Si el repo tiene su propia copia, esa manda.
 
 ## Reglas
 

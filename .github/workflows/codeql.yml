@@ -3,11 +3,11 @@
 # ⊥ se pisa con lo que ya hay: `splinter` lee la BASE (RLS, policies), Sonar es fuerte en SMELLS y
 # metricas, CodeQL hace ANALISIS DE FLUJO ENTRE ARCHIVOS — taint tracking, de una fuente de input
 # hasta un sink peligroso, cruzando modulos. Es lo unico de la cadena que sigue un dato.
-# 🔗 docs/guides/code-review-automatizado.md §2 · tools/codeql/README.md
+# 🔗 guarnold-hub/base-proyectos/docs/guides/code-review-automatizado.md §2 · tools/codeql/README.md
 #
 # 🔴 ANTES DE DARLO POR INSTALADO: correr el mutante del README §3. Un SAST que nunca se vio
 # encontrar nada es un semaforo en verde conectado a nada. Verde aca ⊥ es evidencia de nada
-# hasta que se lo vio ponerse rojo. 🔗 docs/principles/chequeos-que-mienten.md §4
+# hasta que se lo vio ponerse rojo. 🔗 guarnold-hub/base-proyectos/docs/principles/chequeos-que-mienten.md §4
 #
 # ⚠️ COSTO: gratis SOLO en repos publicos. En privado consume minutos de Actions de la cuenta.
 # De estos 22 repos, 7 son de cliente y privados ∴ ahi la instalacion es una decision de plata,
@@ -16,7 +16,7 @@
 name: CodeQL
 
 on:
-  # 💸 Sin `pull_request`: el push a `dev` ya analiza ese SHA y el PR lo muestra (🔗 docs/guides/ci-minutos.md del hub).
+  # 💸 Sin `pull_request`: el push a `dev` ya analiza ese SHA y el PR lo muestra (🔗 guarnold-hub/base-proyectos/docs/guides/ci-minutos.md del hub).
   # Mismo criterio que `ci.yml`: se trabaja en `dev` y a `main` se entra por PR. Pero aca ⊥ va
   # `push: [main]` — el merge a `main` ya paso por el PR y volver a escanear el mismo arbol es
   # pagar dos veces el mismo minuto sin hallazgo nuevo posible.

@@ -6,7 +6,7 @@ name: Gitleaks
 # Sin configuracion propia (usa las reglas por defecto); si aparece un falso positivo, se agrega un
 # `.gitleaksignore` con su fingerprint.
 
-# 💸 Solo `push: [dev]`: lo que llega a `main` ya pasó por acá (🔗 docs/guides/ci-minutos.md del hub).
+# 💸 Solo `push: [dev]`: lo que llega a `main` ya pasó por acá (🔗 guarnold-hub/base-proyectos/docs/guides/ci-minutos.md del hub).
 on:
   push:
     branches: [dev]

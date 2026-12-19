@@ -2,7 +2,7 @@
  * plan-supabase.mjs — la lógica PURA del despliegue a Supabase (sin red, sin git, sin disco salvo
  * donde se dice). Lo que decide QUÉ se aplica vive acá para poder testearlo sin un proyecto.
  *
- * 🔗 `docs/guides/despliegue-supabase.md` — el porqué de cada regla.
+ * 🔗 `guarnold-hub/base-proyectos/docs/guides/despliegue-supabase.md` — el porqué de cada regla.
  *
  * ## Las dos trampas que este archivo existe para frenar
  *

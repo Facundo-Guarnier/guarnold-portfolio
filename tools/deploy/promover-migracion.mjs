@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * promover-migracion.mjs — pasa un borrador probado a `supabase/migrations/` con su versión, en un
- * repo que despliega por CI (🔗 `MIGRATIONS.md` §Two roads, `docs/guides/despliegue-supabase.md`).
+ * repo que despliega por CI (🔗 `MIGRATIONS.md` §Two roads, `guarnold-hub/base-proyectos/docs/guides/despliegue-supabase.md`).
  *
  *   node tools/deploy/promover-migracion.mjs <desc>
  *
