@@ -8,6 +8,15 @@ name: Desplegar Supabase
 on:
   pull_request:
     branches: [main]
+    # 💸 El plan solo corre si el PR toca lo que se despliega: antes corría en cada push con el PR
+    # `dev → main` abierto (≈1 min facturado cada uno, aunque ⊥ hubiera nada de Supabase).
+    # Lo que se pierde: en un PR sin cambios de Supabase, el aviso PREVIO de un despliegue anterior
+    # que quedó pendiente (el plan compara contra `supabase/desplegado`, ⊥ contra la base del PR).
+    # El push a `main` ⊥ lleva filtro ∴ ese pendiente se aplica igual al mergear.
+    paths:
+      - 'supabase/**'
+      - 'tools/deploy/**'
+      - '.github/workflows/desplegar-supabase.yml'
   push:
     branches: [main]
   workflow_dispatch:
