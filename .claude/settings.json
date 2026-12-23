@@ -40,6 +40,15 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/tools/hooks/bloqueo-git-amplio.cjs\""
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/tools/hooks/dependencias-al-dia.cjs\""
+          }
+        ]
       }
     ],
     "Stop": [
