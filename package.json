@@ -3,7 +3,7 @@
   "screenName": "Guarnold Portfolio",
   "description": "Sitio personal de Guarnold: portfolio (/), CV público (/cv) y editor del CV (/admin).",
   "private": true,
-  "version": "2026.12.23-b60",
+  "version": "2026.12.23-b61",
   "engines": {
     "node": ">=22"
   },
