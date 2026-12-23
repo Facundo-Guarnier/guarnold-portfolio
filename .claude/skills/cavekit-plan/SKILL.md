@@ -88,7 +88,8 @@ Sections (skip N/A, keep order):
    skipped in every real plan (measured 2026-09-23: 0 of 4 plans had it). Per screen:
    - **The 4 states**: what `loading`, `error`, `empty` & `data` show. `error` BEFORE `empty` —
      a failed query leaves `[]` like an empty one. `empty` says what's missing **& the action that
-     fills it**. Use `src/components/estado/` 🔗 `tools/estado/`.
+     fills it**. Use the registry items `esqueleto-lista`, `estado-error` & `estado-vacio`
+     🔗 `guarnold-hub/base-proyectos/docs/guides/registro-de-ui.md` (del hub).
    - **What's NOT drawn**: pagination, permissions, filters, what's lost going back. The
      behavior a mockup ⊥ shows is the one that ⊥ gets built. 🔗 `guarnold-hub/base-proyectos/docs/principles/design-workflow.md` (del hub).
    - **The flow**: screen → screen with **labeled** transitions ("taps Enter", ⊥ a bare "→"). A

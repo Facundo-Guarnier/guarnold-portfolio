@@ -66,7 +66,7 @@ Un test por rol relevante. Los roles del proyecto se pasan como objeto (ejemplo:
 
 ## Fechas
 
-La lógica de fechas usa `src/lib/utils.ts`. En el test, fijar `vi.setSystemTime(new Date('2026-05-29'))`
+La lógica de fechas va en `src/lib/fechas.ts` (`utils.ts` es del registro de UI: cada actualización lo reemplaza). En el test, fijar `vi.setSystemTime(new Date('2026-05-29'))`
 en `beforeEach` y llamar `vi.useRealTimers()` en `afterEach`.
 
 ## Prerrequisitos de los tests RLS
