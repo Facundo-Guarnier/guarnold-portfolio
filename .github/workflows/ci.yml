@@ -1,16 +1,13 @@
 name: CI
 
-# 💸 Lo liviano (typecheck, tests, build) corre solo en push a `dev`: el check queda en el SHA y el PR
-# a `main` lo muestra sin volver a correr. Lo pesado (Supabase en Docker + SQL + integración + e2e)
-# corre solo en el PR a `main`: abrirlo al final, con todo listo, porque cada push con el PR abierto
-# lo repite. Sin lint: el repo no tiene script `lint`. El deploy del front lo hace Netlify.
+# 💸 Un push a `dev` ⊥ corre NADA: todo va en el PR a `main`. Abrirlo al final, con todo listo y probado en
+# local, porque cada push con el PR abierto vuelve a correr todo.
 # 🔗 guarnold-hub/base-proyectos/docs/guides/ci-minutos.md
+# Sin lint: el repo no tiene script `lint`. El deploy del front lo hace Netlify.
 on:
-  push:
-    branches: [dev]
-    paths-ignore: ["**/*.md", "docs/**"]
   pull_request:
     branches: [main]
+    paths-ignore: ["**/*.md", "docs/**"]
 
 # Token de solo lectura: el CI no escribe nada en el repo.
 permissions:
@@ -24,7 +21,7 @@ concurrency:
 jobs:
   verificar:
     name: Typecheck, tests y build
-    if: github.event_name == 'push' && github.actor != 'dependabot[bot]'
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -53,7 +50,7 @@ jobs:
     name: SQL, integración y E2E con Supabase local
     # Solo en PR a `main`, a propósito: es la puerta antes del despliegue, y levantar Supabase en
     # Docker cuesta minutos que un push a `dev` ⊥ justifica.
-    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    if: github.actor != 'dependabot[bot]'
     # Fijado a 24.04, ⊥ `ubuntu-latest`: Playwright puede ⊥ soportar la imagen nueva (en GuarNote,
     # el 2026-12-04, `latest` pasó a 26.04 y Chromium ⊥ se instalaba). Subir junto con Playwright.
     runs-on: ubuntu-24.04

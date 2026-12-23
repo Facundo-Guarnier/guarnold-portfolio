@@ -19,7 +19,8 @@ Este bloque es idéntico en todos los repos del owner: se copia literal desde la
 - Los commits van en `dev`, con staging explícito (`git add <archivo>`, nunca `git add -A` ni `git add .`) y solo cuando la tarea está completa y verificada.
 - `main` es producción: entra solo por PR desde `dev`, y el merge lo autoriza el owner para ese PR puntual. Nunca un commit ni un push directo a `main`.
 - Con la tarea completa y verificada, el agente commitea y pushea a `dev` (o a la rama de trabajo que corresponda) sin esperar que se lo pidan; nunca a `main`.
-- El PR se abre solo cuando el owner pide el merge y lo siguiente es mergearlo. Un PR abierto corre GitHub Actions en cada push a `dev` y los minutos son limitados: no se abre «para ir adelantando».
+- El PR se abre solo cuando el owner pide el merge y lo siguiente es mergearlo: no se abre «para ir adelantando».
+- Un push a `dev` no corre nada en GitHub Actions: los minutos son limitados y ningún workflow se dispara con un push a una rama que no sea `main`. El CI corre en el PR a `main`, y cada push con el PR abierto lo repite entero. Por eso todo se prueba en la PC antes de abrirlo, y las correcciones se juntan en un solo push.
 - Antes de commitear se verifica en qué rama está el checkout, y antes de afirmar que un repo está al día o atrasado se hace `git fetch`.
 - Nunca `--no-verify` para esquivar un hook.
 
@@ -197,7 +198,7 @@ Notas:
   repo de guarnold-id (cuenta central) y tiene que existir **antes** de las migraciones de acá.
   `tools/local/preparar-stack.mjs` lee todas las `../guarnold-id/supabase/migrations/*_plataforma_*.sql`
   en orden de versión (⊥ copia: dos copias divergen). Otro lugar: `GUARNOLD_ID_REPO=/ruta`.
-- **CI** (`.github/workflows/ci.yml`): push a `dev` = typecheck + tests + build; PR a `main` = `db:local` (Supabase
+- **CI** (`.github/workflows/ci.yml`): un push a `dev` no corre nada; PR a `main` = typecheck + tests + build, y en otro job `db:local` (Supabase
   del runner, CLI 2.115.0) + `test:sql` + `test:integracion` + `test:e2e`. El job pesado clona guarnold-id (privado)
   con el secret `GUARNOLD_ID_TOKEN` y apunta `GUARNOLD_ID_REPO` a ese checkout.
 - **`supabase/roles.sql`** crea el esquema `cv-formatter` vacío al arrancar: PostgREST ⊥ arranca si

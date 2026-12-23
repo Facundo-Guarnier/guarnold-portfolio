@@ -16,12 +16,10 @@
 name: CodeQL
 
 on:
-  # 💸 Sin `pull_request`: el push a `dev` ya analiza ese SHA y el PR lo muestra (🔗 guarnold-hub/base-proyectos/docs/guides/ci-minutos.md del hub).
-  # Mismo criterio que `ci.yml`: se trabaja en `dev` y a `main` se entra por PR. Pero aca ⊥ va
-  # `push: [main]` — el merge a `main` ya paso por el PR y volver a escanear el mismo arbol es
-  # pagar dos veces el mismo minuto sin hallazgo nuevo posible.
-  push:
-    branches: [dev]
+  # 💸 En el PR a `main`: un push a `dev` ⊥ corre nada (🔗 guarnold-hub/base-proyectos/docs/guides/ci-minutos.md).
+  # Sin `push: [main]`: el merge es el mismo arbol que ya paso por el PR.
+  pull_request:
+    branches: [main]
   # 🔴 El `schedule` ⊥ es adorno, es la mitad del valor de la pieza. Las queries de CodeQL se
   # actualizan del lado de GitHub: codigo que hoy pasa limpio manana ⊥, SIN que nadie lo toque.
   # Sin corrida periodica, un repo que ⊥ recibe commits queda congelado en el veredicto del dia
