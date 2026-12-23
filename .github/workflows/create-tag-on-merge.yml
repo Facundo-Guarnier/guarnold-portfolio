@@ -1,21 +1,19 @@
 name: Create Tag on Main
 
-# Caller del reutilizable del hub. Solo corre si cambió package.json (lo filtra este caller:
-# el reutilizable es workflow_call y no admite `paths`).
+# Caller del reutilizable del hub. Corre en todo merge a `main`, sin filtro de `paths`: si `package.json`
+# ⊥ cambió, el merge salió con la versión vieja y esto tiene que fallar para que se note.
 
 on:
   push:
     branches:
       - main
-    paths:
-      - 'package.json'
 
 permissions:
   contents: read
 
 jobs:
   tag-version:
-    uses: Facundo-Guarnier/guarnold-hub/.github/workflows/create-tag-on-merge.yml@4c6cfd99268e7f1ac90ddcfc2ae3be8623d66d16 # dev 2026-12-17
+    uses: Facundo-Guarnier/guarnold-hub/.github/workflows/create-tag-on-merge.yml@5ca054f8c854970c6bef3349c8c554a100ac2c51 # dev 2026-12-23
     secrets: inherit
     permissions:
       contents: write # crear el tag

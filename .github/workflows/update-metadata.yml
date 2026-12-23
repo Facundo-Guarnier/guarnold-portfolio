@@ -11,6 +11,8 @@ name: Secretos y versión
 # ⚠️ El commit de versión queda como cabeza del PR y GitHub le marca los checks en rojo con 0 segundos
 #    (un push con el `GITHUB_TOKEN` ⊥ dispara workflows). ⊥ es una falla y ⊥ se re-ejecuta: re-ejecutarlo
 #    cancela la corrida buena y la paga de nuevo. Vale la corrida del commit anterior.
+# 🔴 ⊥ se mergea antes de que este job termine en verde: `main` quedaría con la versión anterior, sin tag
+#    nuevo y sin que la PWA avise que hay actualización.
 on:
   pull_request:
     branches: [main]
@@ -18,6 +20,11 @@ on:
 # Por defecto, solo lectura. El job que commitea declara su propio permiso de escritura.
 permissions:
   contents: read
+
+# De a uno por rama y sin cortar el que corre: dos a la vez subirían la versión dos veces.
+concurrency:
+  group: version-${{ github.head_ref }}
+  cancel-in-progress: false
 
 env:
   GITLEAKS_VERSION: "8.30.1"
@@ -63,8 +70,17 @@ jobs:
           leer='JSON.parse(require("fs").readFileSync(0, "utf8")).version'
           en_main=$(git show origin/main:package.json 2>/dev/null | node -p "$leer" 2>/dev/null || true)
           en_rama=$(node -p "$leer" < package.json)
-          if [ "$en_main" = "$en_rama" ]; then subir=true; else subir=false; fi
           echo "main: $en_main · rama: $en_rama"
+          # `main` adelante de la rama: entró un PR desde otra rama y `dev` ⊥ se enteró. Son distintas ∴ ⊥
+          # subiría, ni en este pase ni en los que siguen. Se corta con el arreglo a la vista.
+          build() { echo "$1" | sed -nE 's/^.*-b([0-9]+)$/\1/p'; }
+          b_main=$(build "$en_main"); b_rama=$(build "$en_rama")
+          if [ -n "$b_main" ] && [ -n "$b_rama" ] && [ "$b_main" -gt "$b_rama" ]; then
+            echo "::error::main ($en_main) está adelante de esta rama ($en_rama). Integrar main en la rama (git merge origin/main) y pushear."
+            exit 1
+          fi
+          if [ "$en_main" = "$en_rama" ]; then subir=true; else subir=false; fi
+          echo "en_main=$en_main" >> "$GITHUB_OUTPUT"
           echo "subir=$subir" | tee -a "$GITHUB_OUTPUT"
 
       - name: Versión en package.json (commit y push)
@@ -72,6 +88,7 @@ jobs:
         env:
           RAMA: ${{ github.head_ref }}
           NUMERO: ${{ github.run_number }}
+          EN_MAIN: ${{ steps.version.outputs.en_main }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           # Versión: AAAA.MM.DD-b(numero_de_build). Ejemplo: 2024.01.18-b125
@@ -99,6 +116,9 @@ jobs:
             echo "Entró otro push a $RAMA: se rehace el commit encima (intento $intento)"
             git fetch -q origin "$RAMA"
             git reset -q --hard FETCH_HEAD
+            if [ "$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")" != "$EN_MAIN" ]; then
+              echo "Ese push ya traía la versión nueva"; exit 0
+            fi
           done
           echo "::error::No se pudo pushear la versión después de 3 intentos"
           exit 1
