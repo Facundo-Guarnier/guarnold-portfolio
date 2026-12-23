@@ -1,9 +1,11 @@
 name: Desplegar Supabase
 
-# Caller del reutilizable del hub (guarnold-hub). La lógica vive ahí UNA vez: PR a main → Plan
-# (solo lectura); push a main o workflow_dispatch → Aplicar + etiqueta supabase/desplegado.
-# Pineado por SHA (un tag lo puede mover el dueño; un SHA, no).
-# ⚠️ El reutilizable corre en el contexto de ESTE repo: tools/deploy/ y el checkout son de acá.
+# Copia completa de `guarnold-hub/.github/workflows/desplegar-supabase.yml`: este repo es PÚBLICO y GitHub ⊥ deja
+# que un repo público llame a un reutilizable de uno privado (la corrida falla sin jobs). ⊥ cambiarla por el caller
+# de la plantilla. Si cambia el reutilizable del hub, se copia de nuevo.
+#
+# - PR a main → PLAN (solo lectura): qué se aplicaría, y si algo lo impide. ⊥ escribe nada.
+# - push a main o workflow_dispatch → APLICAR. Al terminar bien, mueve la etiqueta `supabase/desplegado`.
 
 on:
   pull_request:
@@ -30,11 +32,75 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  NODE_VERSION: '22'
+  SUPABASE_CLI_VERSION: '2.115.0'
+  SUPABASE_CLI_SHA256: 'ff099608ce758b625532ef03a61f4c9520b995e94ff6cd5480dc0428cad64cb3'
+
 jobs:
-  desplegar-supabase:
+  plan:
+    name: Plan (solo lectura)
     # Los PRs de seguridad de Dependabot apuntan a `main`: ⊥ gastan minutos en el plan.
-    if: github.actor != 'dependabot[bot]'
-    uses: Facundo-Guarnier/guarnold-hub/.github/workflows/desplegar-supabase.yml@4c6cfd99268e7f1ac90ddcfc2ae3be8623d66d16 # dev 2026-12-17
-    secrets: inherit
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: produccion
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Plan
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROD_REF: ${{ secrets.SUPABASE_PROD_REF }}
+        run: node tools/deploy/desplegar-supabase.mjs --plan --desde supabase/desplegado
+
+  desplegar:
+    name: Aplicar
+    if: github.event_name != 'pull_request' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: produccion
     permissions:
-      contents: write # el job Aplicar del reutilizable mueve la etiqueta supabase/desplegado
+      contents: write # mover la etiqueta supabase/desplegado
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Instalar Supabase CLI (release oficial, sha256 fijado)
+        run: |
+          curl -fsSL -o "/tmp/supabase.tgz" \
+            "https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}/supabase_linux_amd64.tar.gz"
+          echo "${SUPABASE_CLI_SHA256}  /tmp/supabase.tgz" | sha256sum -c -
+          tar -xzf "/tmp/supabase.tgz" -C /tmp supabase
+          sudo install /tmp/supabase /usr/local/bin/supabase
+          supabase --version
+
+      - name: Aplicar
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROD_REF: ${{ secrets.SUPABASE_PROD_REF }}
+        run: node tools/deploy/desplegar-supabase.mjs --aplicar --desde supabase/desplegado
+
+      - name: Mover la etiqueta supabase/desplegado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f supabase/desplegado "$GITHUB_SHA"
+          git push -f origin refs/tags/supabase/desplegado
