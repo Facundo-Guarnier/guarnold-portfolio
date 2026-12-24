@@ -230,8 +230,8 @@ function buildSchemaChangeError(reason) {
   return [
     `Consulta bloqueada: se detectó un intento de cambio de estructura (${reason}).`,
     'Los cambios de schema solo se permiten mediante migraciones.',
-    'Usá la herramienta apply_migration para aplicar el cambio.',
-    'El SQL va en supabase/migrations-draft/<desc>.sql: el timestamp lo asigna el servidor al aplicar.',
+    'Este MCP lee producción y no escribe. Escribí la migración como archivo, siguiendo la skill db-new-migrations,',
+    'y probala en la base local con supa. A producción llega por el CI, con el merge a main.',
   ].join(' ')
 }
 
