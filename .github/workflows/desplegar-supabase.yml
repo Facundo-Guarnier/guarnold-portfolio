@@ -65,7 +65,8 @@ jobs:
 
   desplegar:
     name: Aplicar
-    if: github.event_name != 'pull_request' && github.actor != 'dependabot[bot]'
+    # Aplicar solo desde `main`: sin esto, un `gh workflow run --ref dev` llevaba a producción migraciones sin PR ni merge.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: produccion
