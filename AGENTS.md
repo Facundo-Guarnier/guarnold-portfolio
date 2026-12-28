@@ -198,7 +198,7 @@ Notas:
   repo de guarnold-id (cuenta central) y tiene que existir **antes** de las migraciones de acá.
   `tools/local/preparar-stack.mjs` lee todas las `../guarnold-id/supabase/migrations/*_plataforma_*.sql`
   en orden de versión (⊥ copia: dos copias divergen). Otro lugar: `GUARNOLD_ID_REPO=/ruta`.
-- **CI**: un push a `dev` no corre nada. El PR a `main` lo corre `update-metadata.yml` (secretos y versión, `ci.yml`, CodeQL y plan de la base) y solo se mergea con «Listo para main» en verde (CodeQL solo informa: sus alertas no lo ponen en rojo). `ci.yml` = typecheck + tests + build, y en otro job `db:local` (Supabase
+- **CI**: un push a `dev` no corre nada. El PR a `main` lo corre `update-metadata.yml` (secretos y versión, `ci.yml`, CodeQL y plan de la base) y solo se mergea con «Listo para main» en verde (una alerta nueva de CodeQL `high` o `critical` en archivos que el PR cambia lo pone en rojo). `ci.yml` = typecheck + tests + build, y en otro job `db:local` (Supabase
   del runner, CLI 2.115.0) + `test:sql` + `test:integracion` + `test:e2e`. El job pesado clona guarnold-id (privado)
   con el secret `GUARNOLD_ID_TOKEN` y apunta `GUARNOLD_ID_REPO` a ese checkout.
 - **`supabase/roles.sql`** crea el esquema `cv-formatter` vacío al arrancar: PostgREST ⊥ arranca si
