@@ -4,29 +4,26 @@ name: Desplegar Supabase
 # que un repo público llame a un reutilizable de uno privado (la corrida falla sin jobs). ⊥ cambiarla por el caller
 # de la plantilla. Si cambia el reutilizable del hub, se copia de nuevo.
 #
-# - PR a main → PLAN (solo lectura): qué se aplicaría, y si algo lo impide. ⊥ escribe nada.
+# - PR a main → PLAN (solo lectura): qué se aplicaría, y si algo lo impide. ⊥ escribe nada. Lo llama
+#   `update-metadata.yml` en cada PR, sobre el commit final: tiene que estar en verde para mergear.
 # - push a main o workflow_dispatch → APLICAR. Al terminar bien, mueve la etiqueta `supabase/desplegado`.
 
 on:
-  pull_request:
-    branches: [main]
-    # 💸 El plan solo corre si el PR toca lo que se despliega: antes corría en cada push con el PR
-    # `dev → main` abierto (≈1 min facturado cada uno, aunque ⊥ hubiera nada de Supabase).
-    # Lo que se pierde: en un PR sin cambios de Supabase, el aviso PREVIO de un despliegue anterior
-    # que quedó pendiente (el plan compara contra `supabase/desplegado`, ⊥ contra la base del PR).
-    # El push a `main` ⊥ lleva filtro ∴ ese pendiente se aplica igual al mergear.
-    paths:
-      - 'supabase/**'
-      - 'tools/deploy/**'
-      - '.github/workflows/desplegar-supabase.yml'
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit sobre el que se hace el PLAN (el final del PR). Aplicar ⊥ lo usa.
+        type: string
+        required: true
   push:
     branches: [main]
   workflow_dispatch:
 
 # Un despliegue por vez en ESTE repo. Entre repos que comparten el proyecto los serializa el
 # candado de la base (`pg_advisory_xact_lock` en cada migración). ⊥ se cancela uno en curso.
+# El plan llamado desde el PR va en un grupo único: en el del despliegue podría desplazar a uno en espera.
 concurrency:
-  group: desplegar-supabase
+  group: desplegar-supabase${{ inputs.ref && format('-plan-{0}', github.run_id) || '' }}
   cancel-in-progress: false
 
 permissions:
@@ -40,15 +37,16 @@ env:
 jobs:
   plan:
     name: Plan (solo lectura)
-    # Los PRs de seguridad de Dependabot apuntan a `main`: ⊥ gastan minutos en el plan.
-    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
+    # En un workflow llamado el evento es el del que llama (`pull_request`). Dependabot: lo saltea el que llama.
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     environment: produccion
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
           fetch-tags: true
 
@@ -67,7 +65,7 @@ jobs:
     name: Aplicar
     # Aplicar solo desde `main`: sin esto, un `gh workflow run --ref dev` llevaba a producción migraciones sin PR ni merge.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     environment: produccion
     permissions:

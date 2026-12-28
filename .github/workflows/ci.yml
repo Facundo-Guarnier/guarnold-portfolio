@@ -1,32 +1,40 @@
 name: CI
 
-# 💸 Un push a `dev` ⊥ corre NADA: todo va en el PR a `main`. Abrirlo al final, con todo listo y probado en
-# local, porque cada push con el PR abierto vuelve a correr todo.
+# Los tests del PR a `main`. Lo llama `update-metadata.yml`, siempre y entero, también con cambios solo de docs:
+# a `main` ⊥ entra nada sin los tests en verde (regla del owner).
+# 💸 Un push a `dev` ⊥ corre NADA. Abrir el PR al final, con todo listo y probado en local, porque cada push con el
+# PR abierto vuelve a correr todo.
 # 🔗 guarnold-hub/base-proyectos/docs/guides/ci-minutos.md
 # Sin lint: el repo no tiene script `lint`. El deploy del front lo hace Netlify.
 on:
-  pull_request:
-    branches: [main]
-    paths-ignore: ["**/*.md", "docs/**"]
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit a probar (el final del PR, con `main` integrado y la versión subida).
+        type: string
+        required: true
 
 # Token de solo lectura: el CI no escribe nada en el repo.
 permissions:
   contents: read
 
-# Un PR/push nuevo cancela la corrida previa del mismo ref: no se acumulan colas de CI.
+# Llamado desde el PR, el grupo es único: ahí manda la `concurrency` de `update-metadata.yml`, y `github.workflow`
+# sería el nombre de ESE workflow ∴ se cancelarían entre sí.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: tests-${{ inputs.ref && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # ⊥ ponerle un `if` a un job de acá: salteado contaría como aprobado. Quién los corre lo decide el que llama.
   verificar:
     name: Typecheck, tests y build
-    if: github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -48,12 +56,11 @@ jobs:
 
   base-y-e2e:
     name: SQL, integración y E2E con Supabase local
-    # Solo en PR a `main`, a propósito: es la puerta antes del despliegue, y levantar Supabase en
+    # Solo en el PR a `main`, a propósito: es la puerta antes del despliegue, y levantar Supabase en
     # Docker cuesta minutos que un push a `dev` ⊥ justifica.
-    if: github.actor != 'dependabot[bot]'
     # Fijado a 24.04, ⊥ `ubuntu-latest`: Playwright puede ⊥ soportar la imagen nueva (en GuarNote,
     # el 2026-12-04, `latest` pasó a 26.04 y Chromium ⊥ se instalaba). Subir junto con Playwright.
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 25
     env:
       # `preparar-stack.mjs` lee las migraciones `*_plataforma_*` de este checkout (en local, de `../guarnold-id`).
@@ -61,6 +68,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
 
       # `plataforma` (cuenta central, `has_app_access`) es del repo guarnold-id, que es privado:
       # hace falta un token con lectura de contenido SOLO de ese repo (secret GUARNOLD_ID_TOKEN).
