@@ -17,7 +17,7 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { closeSync, fstatSync, openSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -147,15 +147,18 @@ export function anfitrionDocker({ env = process.env, leerCache = leerCacheSupa }
 }
 
 /** Alias que `supa` guardo (si el archivo existe y tiene menos de 4 h), o `null`. */
-export function leerCacheSupa() {
-  const archivo = join(tmpdir(), 'supa-host.txt')
+export function leerCacheSupa(archivo = join(tmpdir(), 'supa-host.txt')) {
+  // La fecha y el contenido salen del mismo archivo abierto: por ruta, podría cambiar en el medio.
+  let fd
   try {
-    if (!existsSync(archivo)) return null
-    const horas = (Date.now() - statSync(archivo).mtimeMs) / 3_600_000
+    fd = openSync(archivo, 'r')
+    const horas = (Date.now() - fstatSync(fd).mtimeMs) / 3_600_000
     if (horas < 0 || horas >= HORAS_CACHE_SUPA) return null
-    return readFileSync(archivo, 'utf8').trim()
+    return readFileSync(fd, 'utf8').trim()
   } catch {
     return null
+  } finally {
+    if (fd !== undefined) closeSync(fd)
   }
 }
 

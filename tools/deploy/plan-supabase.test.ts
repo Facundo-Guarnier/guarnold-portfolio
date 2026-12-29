@@ -53,40 +53,40 @@ describe('planificarMigraciones', () => {
   })
 
   it('las versiones de OTROS repos ⊥ vuelven viejo un pendiente legítimo', () => {
-    // pivot aplicó algo en octubre; guarnote tiene un pendiente de septiembre posterior a lo
+    // La app B aplicó algo en octubre; la app A tiene un pendiente de septiembre posterior a lo
     // último SUYO aplicado → ⊥ es fuera de orden.
     const p = planificarMigraciones(
-      [mig('20260901000000', 'gn_vieja'), mig('20260915000000', 'gn_nueva')],
+      [mig('20260901000000', 'a_vieja'), mig('20260915000000', 'a_nueva')],
       [
-        { version: '20260901000000', name: 'gn_vieja' },
-        { version: '20261003000000', name: 'pivot_algo' },
+        { version: '20260901000000', name: 'a_vieja' },
+        { version: '20261003000000', name: 'b_algo' },
       ]
     )
-    expect(p.pendientes.map((m: { nombre: string }) => m.nombre)).toEqual(['gn_nueva'])
+    expect(p.pendientes.map((m: { nombre: string }) => m.nombre)).toEqual(['a_nueva'])
     expect(p.fueraDeOrden).toEqual([])
   })
 
-  it('caso pivot: historial de otro proyecto, más viejo que lo aplicado → fuera de orden', () => {
+  it('historial de otro proyecto, más viejo que lo aplicado → fuera de orden', () => {
     const p = planificarMigraciones(
       [
-        mig('20240730100000', 'create_learning_map_schema'),
-        mig('20260115004931', 'create_pivot_schema'),
+        mig('20240730100000', 'create_otro_proyecto_schema'),
+        mig('20260115004931', 'create_app_b_schema'),
       ],
-      [{ version: '20260115004931', name: 'create_pivot_schema' }]
+      [{ version: '20260115004931', name: 'create_app_b_schema' }]
     )
     expect(p.fueraDeOrden.map((m: { nombre: string }) => m.nombre)).toEqual([
-      'create_learning_map_schema',
+      'create_otro_proyecto_schema',
     ])
   })
 
-  it('caso cv-formatter: mismo nombre aplicado con otra versión → detectado', () => {
+  it('mismo nombre aplicado con otra versión → detectado', () => {
     const p = planificarMigraciones(
-      [mig('20260114000000', 'create_cv_formatter_schema')],
-      [{ version: '20260115000436', name: 'create_cv_formatter_schema' }]
+      [mig('20260114000000', 'create_app_a_schema')],
+      [{ version: '20260115000436', name: 'create_app_a_schema' }]
     )
     expect(p.mismoNombreOtraVersion).toEqual([
       {
-        local: mig('20260114000000', 'create_cv_formatter_schema'),
+        local: mig('20260114000000', 'create_app_a_schema'),
         versionRemota: '20260115000436',
       },
     ])
@@ -103,7 +103,7 @@ describe('planificarMigraciones', () => {
 })
 
 describe('planificarMigraciones con migraciones.externas', () => {
-  const externas = { patron: '_plataforma_', dueno: 'guarnold-id', porque: 'esquema compartido' }
+  const externas = { patron: '_plataforma_', dueno: 'repo-dueno', porque: 'esquema compartido' }
   const copia = mig('20260101000000', 'plataforma_perfiles')
 
   it('(a) externa ya aplicada en producción → ignorada: ni pendiente ni problema', () => {
@@ -119,7 +119,7 @@ describe('planificarMigraciones con migraciones.externas', () => {
     expect(p.pendientes).toEqual([])
     expect(p.externas.noAplicadas).toEqual([])
     expect(p.externas.verificadas).toEqual([
-      { archivo: '20260101000000_plataforma_perfiles.sql', dueno: 'guarnold-id' },
+      { archivo: '20260101000000_plataforma_perfiles.sql', dueno: 'repo-dueno' },
     ])
   })
 
@@ -129,9 +129,9 @@ describe('planificarMigraciones con migraciones.externas', () => {
     expect(p.externas.noAplicadas).toEqual([
       {
         archivo: '20260101000000_plataforma_perfiles.sql',
-        dueno: 'guarnold-id',
+        dueno: 'repo-dueno',
         mensaje:
-          'migración externa 20260101000000_plataforma_perfiles.sql todavía no está en producción: desplegá primero guarnold-id',
+          'migración externa 20260101000000_plataforma_perfiles.sql todavía no está en producción: desplegá primero repo-dueno',
       },
     ])
   })
@@ -167,7 +167,7 @@ describe('planificarMigraciones con migraciones.externas', () => {
 
   it('(e) patrón que ⊥ compila → error claro, ⊥ un SyntaxError pelado', () => {
     expect(() =>
-      planificarMigraciones([copia], [], null, { patron: '(_plataforma_', dueno: 'guarnold-id' })
+      planificarMigraciones([copia], [], null, { patron: '(_plataforma_', dueno: 'repo-dueno' })
     ).toThrow(/migraciones\.externas\.patron ⊥ es un regex válido: \(_plataforma_/)
   })
 
@@ -179,14 +179,14 @@ describe('planificarMigraciones con migraciones.externas', () => {
 })
 
 describe('leerMigracionesLocales', () => {
-  it('separa los nombres que ⊥ siguen el formato (el de cv-formatter, de 8 dígitos)', () => {
+  it('separa los nombres que ⊥ siguen el formato (p. ej. una versión de 8 dígitos)', () => {
     const d = mkdtempSync(join(tmpdir(), 'mig-'))
     writeFileSync(join(d, '20261002235100_ok.sql'), '')
-    writeFileSync(join(d, '20260114_create_cv_formatter_schema.sql'), '')
+    writeFileSync(join(d, '20260114_create_app_a_schema.sql'), '')
     writeFileSync(join(d, 'README.md'), '')
     const r = leerMigracionesLocales(d)
     expect(r.migraciones.map((m: { version: string }) => m.version)).toEqual(['20261002235100'])
-    expect(r.invalidos).toEqual(['20260114_create_cv_formatter_schema.sql'])
+    expect(r.invalidos).toEqual(['20260114_create_app_a_schema.sql'])
   })
 })
 
@@ -292,8 +292,8 @@ describe('secretos', () => {
 describe('nombreDePromocion', () => {
   const ahora = new Date(Date.UTC(2026, 9, 4, 18, 30, 5))
   it('versión = hora UTC de la promoción', () => {
-    expect(nombreDePromocion('pivot_tengo_acceso', ahora, ['20261003000405'])).toBe(
-      '20261004183005_pivot_tengo_acceso.sql'
+    expect(nombreDePromocion('app_tengo_acceso', ahora, ['20261003000405'])).toBe(
+      '20261004183005_app_tengo_acceso.sql'
     )
   })
   it('siempre POSTERIOR a la última local, aunque el reloj diga otra cosa', () => {
@@ -374,7 +374,7 @@ describe('expandirPlantillas', () => {
     )
   })
 
-  // Se saltea en repos sin despliegue.json (pivot) o que ya ⊥ declaran auth con plantillas.
+  // Se saltea en repos sin despliegue.json o que ya ⊥ declaran auth con plantillas.
   const manifiestoConPlantillas = (() => {
     try {
       const ruta = join(raizDelRepo(), 'supabase/despliegue.json')

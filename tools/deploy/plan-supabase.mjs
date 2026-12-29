@@ -12,10 +12,10 @@
  * (`migration repair --status reverted`) borraría del historial lo de las otras apps.
  *
  * Comparar «archivos locales − versiones remotas» a secas tampoco: medido el 2026-10-04,
- *   1. cv-formatter tiene `20260114_create_cv_formatter_schema.sql` y en la base quedó registrada
+ *   1. una app tenía `20260114_create_app_a_schema.sql` y en la base quedó registrada
  *      como `20260115000436`. Comparando versiones, se volvería a correr la creación del esquema
  *      EN PRODUCCIÓN.
- *   2. pivot tuvo 6 archivos de 2024-25 que eran el historial de OTRO proyecto (⊥ aplicados en
+ *   2. otra tuvo 6 archivos de 2024-25 que eran el historial de OTRO proyecto (⊥ aplicados en
  *      este). Comparando versiones, se aplicaban en `public`.
  * ∴ un pendiente MÁS VIEJO que lo último aplicado de este repo, o con el mismo nombre que algo
  * ya aplicado, frena el despliegue. ⊥ se adivina: se dice qué archivo y qué hacer.
@@ -92,7 +92,7 @@ export function validarExternas(externas) {
  * ## La base
  *
  * Un repo con historia previa al flujo actual (archivos aplicados por el panel, por Lovable, por
- * un proyecto anterior) ⊥ se puede reconciliar archivo por archivo — medido en GuarNote: 26
+ * un proyecto anterior) ⊥ se puede reconciliar archivo por archivo — medido en un repo: 26
  * archivos registrados con otra versión y 26 que ⊥ figuran en la base por ningún nombre, con sus
  * efectos igual presentes. `base` declara «hasta esta versión inclusive, el repo es historia: la
  * verdad es producción». Esos archivos ⊥ se comparan ni se aplican; se informan como cantidad.
@@ -132,8 +132,8 @@ export function planificarMigraciones(todasLasLocales, remotas, base = null, ext
   const pendientes = propias.filter((l) => !versionesRemotas.has(l.version))
 
   // «Lo último aplicado DE ESTE REPO»: la mayor versión local que ya está en el remoto. Las
-  // versiones de los otros repos ⊥ cuentan: que pivot aplique algo hoy ⊥ vuelve viejo un
-  // pendiente legítimo de guarnote escrito ayer. Las externas ⊥ cuentan por la misma razón.
+  // versiones de los otros repos ⊥ cuentan: que otra app aplique algo hoy ⊥ vuelve viejo un
+  // pendiente legítimo de esta escrito ayer. Las externas ⊥ cuentan por la misma razón.
   const aplicadasLocales = propias.filter((l) => versionesRemotas.has(l.version))
   const ultimaAplicada = aplicadasLocales.at(-1)?.version ?? null
 
@@ -213,7 +213,7 @@ export const SQL_EXISTE_REGISTRO =
  *   «qué corrió» alcanza con uno, y partir SQL a mano es la forma de equivocarse).
  * - 🔴 El registro se CREA si falta (`SQL_CREAR_REGISTRO`), dentro del mismo candado. En un
  *   proyecto recién creado `supabase_migrations` ⊥ existe: la crea el CLI la primera vez que
- *   aplica algo, y este despliegue ⊥ usa el CLI. Medido 2026-10-11 (kuiter, primer deploy a prod).
+ *   aplica algo, y este despliegue ⊥ usa el CLI. Medido 2026-10-11, en el primer deploy de un proyecto nuevo.
  *
  * @param {{version:string,nombre:string}} migracion
  * @param {string} sql
@@ -410,9 +410,10 @@ export const SECRETOS_DE_SUPABASE = new Set([
 export function secretosLeidosEnCodigo(dir) {
   const nombres = new Set()
   const recorrer = (d) => {
-    for (const n of readdirSync(d)) {
+    for (const entrada of readdirSync(d, { withFileTypes: true })) {
+      const n = entrada.name
       const ruta = join(d, n)
-      if (statSync(ruta).isDirectory()) {
+      if (entrada.isDirectory()) {
         if (n !== 'node_modules') recorrer(ruta)
       } else if (/\.(ts|js|mjs|tsx)$/.test(n) && !/\.test\./.test(n)) {
         const texto = readFileSync(ruta, 'utf8')

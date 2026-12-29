@@ -1,4 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, it, expect } from 'vitest'
 import {
   elegirCli,
   parsearEnv,
@@ -7,6 +10,7 @@ import {
   anfitrionDocker,
   comandoDocker,
   contenedorDb,
+  leerCacheSupa,
 } from './stack-local.mjs'
 
 describe('elegirCli', () => {
@@ -93,5 +97,28 @@ describe('comandoDocker', () => {
 describe('contenedorDb', () => {
   it('es el nombre que levanta el CLI', () => {
     expect(contenedorDb('guarnote')).toBe('supabase_db_guarnote')
+  })
+})
+
+describe('leerCacheSupa', () => {
+  const carpeta = mkdtempSync(join(tmpdir(), 'supa-cache-'))
+  const archivo = join(carpeta, 'supa-host.txt')
+  afterAll(() => rmSync(carpeta, { recursive: true, force: true }))
+  const conAntiguedad = (horas: number) => {
+    writeFileSync(archivo, 'mi-alias\n')
+    const fecha = new Date(Date.now() - horas * 3_600_000)
+    utimesSync(archivo, fecha, fecha)
+  }
+
+  it('devuelve el alias si tiene menos de 4 h', () => {
+    conAntiguedad(3)
+    expect(leerCacheSupa(archivo)).toBe('mi-alias')
+  })
+  it('vencido no vale', () => {
+    conAntiguedad(5)
+    expect(leerCacheSupa(archivo)).toBeNull()
+  })
+  it('sin archivo no hay alias', () => {
+    expect(leerCacheSupa(join(carpeta, 'no-existe.txt'))).toBeNull()
   })
 })

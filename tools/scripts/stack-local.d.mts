@@ -23,7 +23,7 @@ export function anfitrionDocker(opciones?: {
   env?: Record<string, string | undefined>
   leerCache?: () => string | null
 }): string | null
-export function leerCacheSupa(): string | null
+export function leerCacheSupa(archivo?: string): string | null
 export const MENSAJE_SIN_SERVER: string
 export function comandoDocker(
   args: string[],
