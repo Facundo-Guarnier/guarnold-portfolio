@@ -5,7 +5,6 @@
   "permissions": {
     "allow": [
       "mcp__supabase-wrapper-prod-readonly__list_migrations",
-      "mcp__supabase-wrapper-prod-readonly__execute_sql",
       "mcp__supabase-wrapper-prod-readonly__list_tables",
       "mcp__supabase-wrapper-prod-readonly__list_extensions",
       "mcp__supabase-wrapper-prod-readonly__get_advisors",
@@ -37,6 +36,9 @@
       "PowerShell(supabase db push:*)",
       "PowerShell(supabase link:*)",
       "PowerShell(supabase functions deploy:*)"
+    ],
+    "ask": [
+      "mcp__supabase-wrapper-prod-readonly__execute_sql"
     ]
   },
   "hooks": {
