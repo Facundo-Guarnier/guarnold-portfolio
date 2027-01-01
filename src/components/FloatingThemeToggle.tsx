@@ -14,7 +14,7 @@ const PRESET_COLORS = [
 const DEFAULT_SEED = "#3b82f6";
 
 const FloatingThemeToggle: React.FC = () => {
-  const { seedColor, setSeedColor, isDark, toggleTheme } = useTheme();
+  const { seedColor, setSeedColor, isDark, toggleTheme, seguirSistema } = useTheme();
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -31,7 +31,7 @@ const FloatingThemeToggle: React.FC = () => {
 
   const resetTheme = () => {
     setSeedColor(DEFAULT_SEED);
-    if (isDark) toggleTheme();
+    seguirSistema();
     setShowMenu(false);
   };
 
