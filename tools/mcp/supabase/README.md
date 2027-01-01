@@ -52,8 +52,7 @@ project, shared by every app in it: name migration drafts with the app prefix, a
 
 ## Usage (MCP tools)
 - `mcp__supabase-wrapper-prod-readonly__list_migrations` — list applied migrations (read).
-- `mcp__supabase-wrapper-prod-readonly__execute_sql(query)` — `SELECT` only; Postgres rejects the rest. **Every call asks the owner for confirmation**
-  (`permissions.ask`).
+- `mcp__supabase-wrapper-prod-readonly__execute_sql(query)` — `SELECT` only; Postgres rejects the rest.
 - `mcp__supabase-wrapper-prod-readonly__list_tables` — current columns of a table (the source of truth, ⊥ the `.sql` files).
 
 Writing a migration → skill `db-new-migrations` + `MIGRATIONS.md` (draft → `supa db reset` → `promover-migracion.mjs` → CI).
@@ -68,7 +67,7 @@ is all of them **minus `storage`**.
 
 | Tool | prod-ro | Kind |
 |---|---|---|
-| `execute_sql` | ✅ read-only (`25006`), asks the owner each time | read/data |
+| `execute_sql` | ✅ read-only (`25006`) | read/data |
 | `list_tables` | ✅ | read — **the** tool for "what columns does `t` have" |
 | `list_migrations` · `list_extensions` · `get_advisors` | ✅ | read |
 | `list_edge_functions` · `get_edge_function` | ✅ | read |
@@ -81,8 +80,7 @@ is all of them **minus `storage`**.
 | `list_storage_buckets` · `get_storage_config` | ⊥ exposed | read (`storage` group) |
 | `update_storage_config` | ⊥ exposed | write (`storage` group) |
 
-**Every read tool that IS exposed is in the allowlist, except `execute_sql`, which is in `ask` on purpose: the
-owner confirms every query. That's the point, ⊥ a detail.** A tool
+**Every read tool that IS exposed is in the allowlist. That's the point, ⊥ a detail.** A tool
 missing from the allowlist raises no error — it just asks for permission every time, which reads as
 normal friction, ⊥ as broken config. Measured: `list_tables` was allowed on one server and NOT on the other for
 months, so answering "what columns does `t` have" cost a prompt while reading
@@ -93,7 +91,7 @@ Write tools are ⊥ exposed in prod mode and ⊥ allowlisted: the migration flow
 
 ### Keeping it honest
 `node tools/scripts/auditar-mcp.mjs` asks every wrapper server registered in `.mcp.json` what it exposes, diffs it against the
-allowlist, and exits 1 if a read tool is exposed and is in neither `allow` nor `ask`. It also flags *dead* permissions
+allowlist, and exits 1 if a read tool is exposed but not allowed. It also flags *dead* permissions
 (allowed but ⊥ exposed) and reminds you which feature groups are off. Run it after touching
 `.claude/settings.json` or bumping `MCP_SERVER_VERSION`.
 
@@ -115,10 +113,10 @@ Checklist. Skipping a step ⊥ produce a clear error — see what each one break
 2. **`supabase/migrations-draft/`** ! exist: it is where the `db-new-migrations` flow starts.
 3. **Skill `db-new-migrations`.** Without it the flow works but the agent ⊥ know it exists.
 4. **Env**: `SUPABASE_PROD_REF` + `SUPABASE_ACCESS_TOKEN` (the server ⊥ starts without them).
-5. **Allowlist in `.claude/settings.json`.** `execute_sql` ! go in `permissions.ask`, ⊥ in `allow`. Every other READ tool the server exposes ! be allowed —
+5. **Allowlist in `.claude/settings.json`.** Every READ tool the server exposes ! be allowed —
    a missing one just prompts, which reads as normal friction, ⊥ as broken config, and the agent
    takes the cheaper wrong path instead (that is how `list_tables` sat unallowed for months).
-   Run `node tools/scripts/auditar-mcp.mjs` — it exits 1 when a read tool is exposed & in neither list.
+   Run `node tools/scripts/auditar-mcp.mjs` — it exits 1 when a read tool is exposed & unallowed.
    Renaming a server renames its tools ∴ follow the rename in `permissions.allow` and
    `enabledMcpjsonServers`, or they point at a server that ⊥ exists.
 6. **Both hooks** in `.claude/settings.json`: `Write|Edit` → `migration-review.cjs`,
@@ -127,7 +125,7 @@ Checklist. Skipping a step ⊥ produce a clear error — see what each one break
    state comes from the DB and ⊥ from reading migrations.
 8. **Existing migrations w/ hand-written timestamps: leave them.** The flow applies going forward.
 
-Then run `node tools/scripts/auditar-mcp.mjs` and confirm the server starts and every exposed read tool is in `allow` (`execute_sql`, in `ask`).
+Then run `node tools/scripts/auditar-mcp.mjs` and confirm the server starts and every exposed read tool is allowed.
 
 
 ## Server version & access token

@@ -54,12 +54,28 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false # acá no se instala nada
+
+      # El script sale de `main`, ⊥ del PR: un PR ⊥ puede cambiar el código que corre con los secretos. Lo que revisa
+      # (migraciones, functions, config) sí es del PR: lo lee de la carpeta actual.
+      # La referencia va ENTERA: con `origin/main` a secas, git prefiere un tag que se llame así, y un tag lo crea cualquiera.
+      # Si `main` ⊥ tiene el script, falla: usar el del PR sería la puerta de atrás.
+      - name: Traer de main el script del plan
+        shell: bash
+        run: |
+          main=refs/remotes/origin/main
+          mkdir -p "$RUNNER_TEMP/de-main"
+          git archive "$main" tools | tar -x -C "$RUNNER_TEMP/de-main"
+          script="$RUNNER_TEMP/de-main/tools/deploy/desplegar-supabase.mjs"
+          [ -f "$script" ] || { echo '::error::main todavía no tiene tools/deploy: tiene que llegar antes que el primer PR con base de datos'; exit 1; }
+          echo "SCRIPT_PLAN=$script" >> "$GITHUB_ENV"
+          git diff --quiet "$main" HEAD -- tools/deploy || echo '::notice::El PR cambia tools/deploy: este plan usa la versión de main. La nueva corre recién al desplegar.'
 
       - name: Plan
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROD_REF: ${{ secrets.SUPABASE_PROD_REF }}
-        run: node tools/deploy/desplegar-supabase.mjs --plan --desde supabase/desplegado
+        run: node "$SCRIPT_PLAN" --plan --desde supabase/desplegado
 
   desplegar:
     name: Aplicar
@@ -81,6 +97,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false # acá no se instala nada
 
       - name: Instalar Supabase CLI (release oficial, sha256 fijado)
         run: |
