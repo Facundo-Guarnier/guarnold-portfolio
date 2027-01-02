@@ -226,7 +226,7 @@ La lógica es pura (`src/cv/lib/importarPortfolio.ts`, con tests en `src/cv/lib/
 ### Portfolio: fuentes de datos
 
 `src/services/dataService.ts`: la RPC `"cv-formatter".portfolio_publico()` con el cliente anónimo; si falla
-o ⊥ hay configuración (`supabaseConfigurado`), usa `src/data/content.yml`. ⊥ se mezclan: o una o la otra.
+o ⊥ hay configuración (`supabaseConfigurado`), o la base ⊥ tiene proyectos ni experiencia, usa `src/data/content.yml`. ⊥ se mezclan: o una o la otra.
 
 ## Mails transaccionales (Resend)
 
