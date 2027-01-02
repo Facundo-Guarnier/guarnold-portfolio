@@ -158,7 +158,16 @@ const BLOQUE_DO = /^do\b/i
 const SELECT_INTO = /^(?:select|with)\b[\s\S]*\binto\b/i
 
 /** Verbos que ESCRIBEN datos. Prohibidos solo en el server de prod (`--read-only`). */
-const ESCRITURA_INICIAL = /^(insert|update|delete|merge|copy|call|set\s+role|set\s+session)\b/i
+// `set`/`reset`/`begin`/`start` van porque pueden cambiar el modo de la sesion o de la
+// transaccion (`SET TRANSACTION READ WRITE`, `SET default_transaction_read_only = off`).
+const ESCRITURA_INICIAL =
+  /^(insert|update|delete|merge|copy|call|set\s+role|set\s+session|set|reset|begin|start)\b/i
+
+/**
+ * `set_config(...)` cambia configuracion de sesion (p.ej. `default_transaction_read_only`)
+ * desde adentro de un SELECT. Se busca en la sentencia neutralizada (los literales ya no estan).
+ */
+const SET_CONFIG = /\bset_config\s*\(/i
 
 /** CTE que envuelve una escritura: `with x as (delete ... returning *) select ...`. */
 const CTE_ESCRITURA = /^with\b[\s\S]*\b(insert|update|delete)\b/i
@@ -209,6 +218,9 @@ function detectarEscritura(query) {
     if (CTE_ESCRITURA.test(sentencia)) {
       return { bloqueado: true, razon: 'CTE con escritura', sentencia: recorte(sentencia) }
     }
+    if (SET_CONFIG.test(sentencia)) {
+      return { bloqueado: true, razon: 'SET_CONFIG', sentencia: recorte(sentencia) }
+    }
   }
 
   return { bloqueado: false }
@@ -218,19 +230,9 @@ function buildSchemaChangeError(reason) {
   return [
     `Consulta bloqueada: se detectó un intento de cambio de estructura (${reason}).`,
     'Los cambios de schema solo se permiten mediante migraciones.',
-    'Usá la herramienta apply_migration para aplicar el cambio.',
-    'El SQL va en supabase/migrations-draft/<desc>.sql: el timestamp lo asigna el servidor al aplicar.',
+    'Este MCP lee producción y no escribe. Escribí la migración como archivo, siguiendo la skill db-new-migrations,',
+    'y probala en la base local con supa. A producción llega por el CI, con el merge a main.',
   ].join(' ')
-}
-
-/**
- * Compat con el wrapper legacy (`supabase-mcp-wrapper(funcionaba con codex).cjs`), que
- * ⊥ lo lanza ninguna config pero sigue importando este nombre. Reimplementado sobre el
- * analizador nuevo ∴ ya ⊥ tiene los falsos positivos de la version vieja.
- */
-function analyzeSqlQuery(query) {
-  const ddl = detectarDDL(query)
-  return ddl.bloqueado ? { allowed: false, reason: ddl.razon } : { allowed: true }
 }
 
 module.exports = {
@@ -239,5 +241,4 @@ module.exports = {
   detectarDDL,
   detectarEscritura,
   buildSchemaChangeError,
-  analyzeSqlQuery,
 }

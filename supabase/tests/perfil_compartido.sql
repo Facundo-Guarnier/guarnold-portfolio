@@ -1,8 +1,7 @@
--- Prueba de `portfolio_publico()` contra el stack EFÍMERO de Docker (⊥ dev, ⊥ prod).
--- Aplica las migraciones del repo y hace ROLLBACK: ⊥ deja nada.
+-- Prueba de `portfolio_publico()` contra el stack LOCAL (Docker en el server, vía `supa`; ⊥ prod).
+-- Corre sobre las migraciones ya aplicadas por `db:local` y hace ROLLBACK: ⊥ deja nada.
 --
---   cat supabase/migrations/*.sql supabase/tests/perfil_compartido.sql | \
---     docker exec -i supabase_db_guarnote psql -U postgres -q -v ON_ERROR_STOP=1
+--   npm run db:local && npm run test:sql
 --
 -- Qué tiene que salir (si algo falla, `psql` aborta con el mensaje de la aserción):
 --   · anon la ejecuta · ⊥ aparece teléfono ni email · solo salen ítems con en_portfolio

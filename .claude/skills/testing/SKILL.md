@@ -1,12 +1,12 @@
 ---
 name: testing
-description: "Escribe, modifica, revisa o planifica tests en proyectos React + Supabase (unit, integración, RLS y E2E), y genera tests desde una tarea de GuarNote (criterios de aceptación e invariantes §V) o desde un archivo de código. Usala antes de implementar algo testeable, al corregir un bug que necesita test de regresión, o cuando el usuario mencione test, vitest, playwright, mock, cobertura o RLS. NO usarla para diagnosticar fallos de CI o de pre-commit (eso es pr-fix o precommit-fix) ni para auditorías de seguridad (eso es cavekit-audit)."
+description: "Escribe, modifica, revisa o planifica tests en proyectos React + Supabase (unit, integración, RLS y E2E), y genera tests desde una tarea de GuarNote (criterios de aceptación e invariantes §V) o desde un archivo de código. Usala antes de implementar algo testeable, al corregir un bug que necesita test de regresión, o cuando el usuario mencione test, vitest, playwright, mock, cobertura o RLS. NO usarla para diagnosticar fallos de CI o de pre-commit (eso es pr-fix o precommit-fix) ni para auditorías de seguridad."
 ---
 
 # testing
 
 Stack: **Vitest + React Testing Library + jsdom** (unit e integración), **Playwright** (E2E) y
-**Supabase local en Docker** (RLS). Los detalles de mocks, RLS y la generación desde tareas están en
+**Supabase local en el Docker del server, con `supa`** (RLS). Los detalles de mocks, RLS y la generación desde tareas están en
 `references/`.
 
 ## Niveles
@@ -20,7 +20,8 @@ Stack: **Vitest + React Testing Library + jsdom** (unit e integración), **Playw
 
 ## Reglas
 
-- Los tests van en `tests/` (estructura centralizada), no junto al código de `src/`.
+- Dónde van los tests lo dice cada repo: mirar `include` y `exclude` de `vitest.config` (o `vite.config`) y
+  `testDir` de `playwright.config` antes de crear un archivo. Un test fuera de lo incluido no corre nunca.
 - Nombre de archivo `*.test.ts` o `*.test.tsx`. Nunca `.spec.ts`.
 - Se prueba comportamiento observable, nunca implementación interna.
 - Prohibido `getByTestId`, salvo excepción justificada en un comentario.
@@ -67,16 +68,17 @@ Obligatorio:
 
 ## Procedimiento
 
-1. Identificar la fuente: una tarea `#AAAA-XXXX` de GuarNote (`get_task`; genera desde sus criterios
+1. Identificar la fuente: una tarea `#AAAA-XXXX` de GuarNote (`get_task` con el `project_id` del `AGENTS.md`; genera desde sus criterios
    de aceptación y su §V), o un archivo `src/...` (genera desde la lógica propia). Si no hay ninguna, preguntar al usuario antes de escribir.
 2. Para tareas: mapear cada criterio de aceptación a un archivo real. Lo que no sea testeable en unit (por ejemplo
    "RLS impide X") va a integración o SQL y se anota como fuera de alcance; no se fuerza en unit.
 3. Para código: testear solo lógica propia con ramas. Ignorar JSX de presentación, re-exports y wrappers
    triviales. Si una lógica privada con ramas no se puede probar, extraerla a un módulo puro, avisando
    antes al usuario.
-4. Correr `npx vitest run <archivo>`. Si falla por un test mal escrito, corregir el test. Si falla
+4. Correr `npx vitest run <archivo>` (con `--config` si ese test usa otra configuración) y confirmar que se
+   ejecutó. Si falla por un test mal escrito, corregir el test. Si falla
    porque hay un bug real, **no maquillar el test**: reportarlo como candidato a los errores de la
-   tarea y pasar a `cavekit-backprop`.
+   tarea y registrarlo con `cavekit-spec` (modo `bug:`).
 5. Mutación opcional: romper una rama a mano y confirmar que el test falla.
 
 ## Verificación antes de cerrar
@@ -91,7 +93,7 @@ Obligatorio:
 - Testear RLS en unit: el unit sobre `can()` es un espejo de la UX, no la frontera. RLS va a integración
   contra Supabase local.
 - Bugs que solo aparecen con el click (hover, focus, overlay, `pointer-events`): jsdom no tiene layout.
-  Van al arnés de navegador (`docs/guides/browser-exploration-harness.md`).
+  Van al arnés de navegador (`guarnold-hub/base-proyectos/docs/guides/browser-exploration-harness.md`, guía del hub).
 - Perseguir 100 % de cobertura. Se persiguen tests que fallan si la lógica se rompe.
 - Editar código bajo prueba "para hacerlo testeable" sin avisar.
 - Crear IDs de tarea.

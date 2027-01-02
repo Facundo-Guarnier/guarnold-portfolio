@@ -35,10 +35,6 @@ export default defineConfig(({ mode }) => {
       servirHeadersEnPreview(),
       mode === "development" && componentTagger(),
     ].filter(Boolean),
-    define: {
-      "process.env.API_KEY": JSON.stringify(env.GEMINI_API_KEY),
-      "process.env.GEMINI_API_KEY": JSON.stringify(env.GEMINI_API_KEY),
-    },
     resolve: {
       alias: {
         // `@/` = `src/`. Los módulos del CV viven en `src/cv/`; lo compartido (cliente Supabase,

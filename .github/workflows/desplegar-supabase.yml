@@ -1,50 +1,52 @@
 name: Desplegar Supabase
 
-# Lleva a Supabase (nube) lo que entra a `main`: migraciones pendientes y edge functions cambiadas,
-# después de verificar que existen los secretos que el código necesita.
-# 🔗 docs/guides/despliegue-supabase.md — por qué ⊥ es `supabase db push` ni la integración de
-# GitHub de Supabase (es paga), el orden, y qué hacer cuando frena.
+# Copia completa de `guarnold-hub/.github/workflows/desplegar-supabase.yml`: este repo es PÚBLICO y GitHub ⊥ deja
+# que un repo público llame a un reutilizable de uno privado (la corrida falla sin jobs). ⊥ cambiarla por el caller
+# de la plantilla. Si cambia el reutilizable del hub, se copia de nuevo.
 #
-# - PR a main → PLAN (solo lectura): qué se aplicaría, y si algo lo impide. ⊥ escribe nada.
-# - push a main → APLICAR. Al terminar bien, mueve la etiqueta `supabase/desplegado`: es el
-#   punto de partida del próximo (qué functions cambiaron). Si falla, ⊥ se mueve ∴ la próxima
-#   corrida vuelve a intentar lo mismo + lo nuevo.
-#
-# Actions pineadas por SHA (ver test.yml). El CLI de Supabase se baja del release oficial con el
-# sha256 FIJADO acá: ⊥ se suma una action de terceros con permiso de escritura.
+# - PR a main → PLAN (solo lectura): qué se aplicaría, y si algo lo impide. ⊥ escribe nada. Lo llama
+#   `update-metadata.yml` en cada PR, sobre el commit final: tiene que estar en verde para mergear.
+# - push a main o workflow_dispatch → APLICAR. Al terminar bien, mueve la etiqueta `supabase/desplegado`.
 
 on:
-  pull_request:
-    branches: [main]
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit sobre el que se hace el PLAN (el final del PR). Aplicar ⊥ lo usa.
+        type: string
+        required: true
   push:
     branches: [main]
   workflow_dispatch:
 
 # Un despliegue por vez en ESTE repo. Entre repos que comparten el proyecto los serializa el
-# candado de la base (`pg_advisory_xact_lock` en cada migración). ⊥ se cancela uno en curso: una
-# migración a medio aplicar ⊥ se interrumpe.
+# candado de la base (`pg_advisory_xact_lock` en cada migración). ⊥ se cancela uno en curso.
+# El plan llamado desde el PR va en un grupo único: en el del despliegue podría desplazar a uno en espera.
 concurrency:
-  group: desplegar-supabase
+  group: desplegar-supabase${{ inputs.ref && format('-plan-{0}', github.run_id) || '' }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 env:
-  NODE_VERSION: "22"
-  SUPABASE_CLI_VERSION: "2.115.0"
-  SUPABASE_CLI_SHA256: "ff099608ce758b625532ef03a61f4c9520b995e94ff6cd5480dc0428cad64cb3"
+  NODE_VERSION: '22'
+  SUPABASE_CLI_VERSION: '2.115.0'
+  SUPABASE_CLI_SHA256: 'ff099608ce758b625532ef03a61f4c9520b995e94ff6cd5480dc0428cad64cb3'
 
 jobs:
   plan:
     name: Plan (solo lectura)
+    # En un workflow llamado el evento es el del que llama (`pull_request`). Dependabot: lo saltea el que llama.
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
     environment: produccion
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
           fetch-tags: true
 
@@ -52,17 +54,35 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false # acá no se instala nada
+
+      # El script sale de `main`, ⊥ del PR: un PR ⊥ puede cambiar el código que corre con los secretos. Lo que revisa
+      # (migraciones, functions, config) sí es del PR: lo lee de la carpeta actual.
+      # La referencia va ENTERA: con `origin/main` a secas, git prefiere un tag que se llame así, y un tag lo crea cualquiera.
+      # Si `main` ⊥ tiene el script, falla: usar el del PR sería la puerta de atrás.
+      - name: Traer de main el script del plan
+        shell: bash
+        run: |
+          main=refs/remotes/origin/main
+          mkdir -p "$RUNNER_TEMP/de-main"
+          git archive "$main" tools | tar -x -C "$RUNNER_TEMP/de-main"
+          script="$RUNNER_TEMP/de-main/tools/deploy/desplegar-supabase.mjs"
+          [ -f "$script" ] || { echo '::error::main todavía no tiene tools/deploy: tiene que llegar antes que el primer PR con base de datos'; exit 1; }
+          echo "SCRIPT_PLAN=$script" >> "$GITHUB_ENV"
+          git diff --quiet "$main" HEAD -- tools/deploy || echo '::notice::El PR cambia tools/deploy: este plan usa la versión de main. La nueva corre recién al desplegar.'
 
       - name: Plan
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROD_REF: ${{ secrets.SUPABASE_PROD_REF }}
-        run: node tools/deploy/desplegar-supabase.mjs --plan --desde supabase/desplegado
+        run: node "$SCRIPT_PLAN" --plan --desde supabase/desplegado
 
   desplegar:
     name: Aplicar
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    # Aplicar solo desde `main`: sin esto, un `gh workflow run --ref dev` llevaba a producción migraciones sin PR ni merge.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
     environment: produccion
     permissions:
       contents: write # mover la etiqueta supabase/desplegado
@@ -77,13 +97,14 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false # acá no se instala nada
 
       - name: Instalar Supabase CLI (release oficial, sha256 fijado)
         run: |
-          curl -fsSL -o /tmp/supabase.tgz \
+          curl -fsSL -o "/tmp/supabase.tgz" \
             "https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}/supabase_linux_amd64.tar.gz"
           echo "${SUPABASE_CLI_SHA256}  /tmp/supabase.tgz" | sha256sum -c -
-          tar -xzf /tmp/supabase.tgz -C /tmp supabase
+          tar -xzf "/tmp/supabase.tgz" -C /tmp supabase
           sudo install /tmp/supabase /usr/local/bin/supabase
           supabase --version
 
@@ -99,16 +120,3 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -f supabase/desplegado "$GITHUB_SHA"
           git push -f origin refs/tags/supabase/desplegado
-
-      # Opcional: el front DESPUÉS de la base. Si `NETLIFY_BUILD_HOOK` ⊥ está, se avisa y ⊥ se
-      # falla (Netlify sigue construyendo solo, como hasta ahora). Ver la guía §Front.
-      - name: Disparar el build del front (Netlify)
-        env:
-          NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
-        run: |
-          if [ -z "$NETLIFY_BUILD_HOOK" ]; then
-            echo "⊘ NETLIFY_BUILD_HOOK ⊥ configurado: el front lo construye Netlify por su cuenta (puede adelantarse a la base)."
-            exit 0
-          fi
-          curl -fsS -X POST -d '{}' "$NETLIFY_BUILD_HOOK?trigger_title=supabase-desplegado-$GITHUB_SHA"
-          echo "✓ build del front disparado"

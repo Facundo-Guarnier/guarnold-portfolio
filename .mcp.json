@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "supabase-wrapper-dev": {
+    "supabase-wrapper-prod-readonly": {
       "command": "node",
-      "args": ["tools/mcp/supabase/supabase-mcp-wrapper.cjs"]
+      "args": ["tools/mcp/supabase/supabase-mcp-wrapper.cjs", "--mode=prod"]
     }
   }
 }

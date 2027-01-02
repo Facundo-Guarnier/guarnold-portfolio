@@ -22,9 +22,9 @@ editor puede importar.
 
 ## Requisitos
 
-- Node.js 20 o superior
+- Node.js 22 o superior
 - npm 10 o superior
-- Para el stack local de base de datos: Docker y el CLI de Supabase
+- Para el stack local de base de datos: el comando `supa` (Docker corre en el server, no en esta PC; ver `AGENTS.md`, «Base local»). Sin acceso al server no hay base local.
 
 ## Instalación
 
@@ -43,18 +43,19 @@ npm run dev:docker   # http://localhost:5177 (stack local propio de este repo, `
 Para trabajar contra una base local hace falta levantar el stack primero:
 
 ```bash
-npm run db:local          # levanta Supabase en Docker y aplica las migraciones
-npm run db:local:parar    # lo apaga
+supa start                # levanta Supabase en el server (túneles a 127.0.0.1)
+supa stop                 # lo apaga
+supa db reset             # base limpia con las migraciones
 ```
 
-`db:local` escribe `.env.docker.local`, que es la configuración del modo `docker`. Las cuentas de
+`npm run db:local` escribe `.env.docker.local`, que es la configuración del modo `docker`. Las cuentas de
 prueba de la base local están en `AGENTS.md`.
 
 ## Pruebas
 
 ```bash
 npm run typecheck          # TypeScript sin emitir archivos
-npm test                   # unitarios: portfolio, CV y herramientas (no necesita Docker)
+npm test                   # unitarios: portfolio, CV y herramientas (no necesita base local)
 npm run test:sql           # pruebas SQL sobre el stack local
 npm run test:integracion   # PostgREST y RLS sobre el stack local
 npm run test:e2e           # Playwright: portfolio (puerto 3001) y CV (puerto 5177)
@@ -72,7 +73,7 @@ npm run preview    # sirve dist/ con las cabeceras de public/_headers
 
 El sitio se publica en Netlify. Las cabeceras de seguridad están en `public/_headers` y el SPA fallback en
 `public/_redirects`. Los cambios de base de datos viajan por la CI de Supabase (`.github/workflows/desplegar-supabase.yml`),
-al mergear a `main`. Ver `docs/guides/despliegue-supabase.md`.
+al mergear a `main`. Ver `guarnold-hub/base-proyectos/docs/guides/despliegue-supabase.md`.
 
 ## Estructura
 

@@ -1,0 +1,8 @@
+# Primero los secretos: es lo único que no tiene vuelta atrás una vez pusheado. Un push a `dev` no corre nada en
+# Actions, así que sin esto un secreto recién se detecta en el PR a `main`, con el commit ya en GitHub.
+# Falsos positivos: por fingerprint (archivo:regla:línea) en `.gitleaksignore`.
+command -v gitleaks >/dev/null 2>&1 || {
+  echo "pre-commit: gitleaks no está instalado (winget install gitleaks). El hook no se saltea: avisar al owner." >&2
+  exit 1
+}
+gitleaks git --staged --redact --no-banner

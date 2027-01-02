@@ -88,22 +88,24 @@ Sections (skip N/A, keep order):
    skipped in every real plan (measured 2026-09-23: 0 of 4 plans had it). Per screen:
    - **The 4 states**: what `loading`, `error`, `empty` & `data` show. `error` BEFORE `empty` —
      a failed query leaves `[]` like an empty one. `empty` says what's missing **& the action that
-     fills it**. Use `src/components/estado/` 🔗 `tools/estado/`.
+     fills it**. Use the registry items `esqueleto-lista`, `estado-error` & `estado-vacio`
+     🔗 `guarnold-hub/base-proyectos/docs/guides/registro-de-ui.md` (del hub).
    - **What's NOT drawn**: pagination, permissions, filters, what's lost going back. The
-     behavior a mockup ⊥ shows is the one that ⊥ gets built. 🔗 `docs/principles/design-workflow.md`.
+     behavior a mockup ⊥ shows is the one that ⊥ gets built. 🔗 `guarnold-hub/base-proyectos/docs/principles/design-workflow.md` (del hub).
    - **The flow**: screen → screen with **labeled** transitions ("taps Enter", ⊥ a bare "→"). A
      transition you can't label = a step ⊥ decided yet → §8 open question.
    - **Mobile**: what changes at 390 px. The width nobody looks at while writing.
-   - **Where it'll be SEEN**: the flow-board story to build (`src/stories/`, 🔗 `tools/stories/`).
+   - **Where it'll be SEEN**: the flow-board story to build, if the repo has a story catalog
+     (check its config for where stories live; 🔗 `guarnold-hub/base-proyectos/tools/stories/`).
      The mockup IS that story over the real components — ⊥ a `prototypes/` folder to move later
-     (🔗 `docs/principles/herramientas-en-silo.md`).
+     (🔗 `guarnold-hub/base-proyectos/docs/principles/herramientas-en-silo.md`, del hub).
 8. **Preguntas abiertas / decisiones de diseño pendientes** — table, IDs `O1, O2…` + impact.
 9. **Fuera de alcance ahora (futuro)** — deferred, w/ why + where its spec lives.
 10. **Secuencia sugerida de implementación** — ordered steps; note each step drops to Cavekit task + migration on exec.
 
 ## OUTPUT RULES
 
-- Plan = clear ES prose + tables. **⊥ caveman.**
+- Plan = clear ES prose + tables. **⊥ compressed style.**
 - "App today" claims always verified vs code.
 - Stable IDs: `D#` decisions, `O#` open, domain prefixes in backlog.
 - One file per plan in `plans/`.
@@ -114,4 +116,4 @@ Sections (skip N/A, keep order):
 - ⊥ write SPEC.md | tasks in GuarNote (that's `cavekit-spec`).
 - ⊥ write code | migrations.
 - ⊥ invent decisions client didn't confirm → §8 open.
-- ⊥ apply caveman to the plan.
+- ⊥ compress the plan's prose.

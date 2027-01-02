@@ -247,7 +247,8 @@ export const normalizarPerfilRemoto = (
 /**
  * La fuente de verdad es Supabase (lo que se edita en /admin, con el interruptor «Portfolio»
  * de cada ítem). `content.yml` queda de RESPALDO: se usa si no hay variables de entorno, si la
- * llamada falla, o si la base todavía ⊥ tiene el perfil cargado (⊥ se mezclan: o una o la otra).
+ * llamada falla, o si la base todavía ⊥ tiene el portfolio cargado: sin nombre, o sin proyectos NI
+ * experiencia (#2027-1141). ⊥ se mezclan: o una o la otra.
  */
 const cargarRemoto = async (): Promise<ContentDatabase | null> => {
   if (!supabaseConfigurado) return null;
@@ -255,8 +256,9 @@ const cargarRemoto = async (): Promise<ContentDatabase | null> => {
     const { data, error } = await supabase.rpc("portfolio_publico");
     if (error) throw error;
     const perfil = normalizarPerfilRemoto(data);
-    if (!perfil) {
-      console.warn("[portfolio] Supabase ⊥ tiene perfil publicado, uso content.yml");
+    if (!perfil || (!perfil.projects?.length && !perfil.experience?.length)) {
+      console.warn("[portfolio] Supabase ⊥ tiene el portfolio cargado, uso content.yml");
+      return null;
     }
     return perfil;
   } catch (err) {

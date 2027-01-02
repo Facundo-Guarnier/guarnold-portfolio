@@ -1,6 +1,6 @@
 ---
 name: supabase
-description: "Referencia para cualquier tarea con Supabase: productos (base, auth, Edge Functions, Realtime, Storage), supabase-js y SSR, sesiones y RLS, CLI y MCP, esquemas y migraciones, y diagnóstico de errores, permisos denegados o logs. Usala antes de implementar o depurar algo de Supabase, verificando contra la documentación vigente. NO usarla para el diseño de tablas, índices o consultas de rendimiento (eso es supabase-postgres-best-practices) ni para cambiar el esquema de un proyecto con usuarios (eso va por db-new-migrations y el flujo de promoción)."
+description: "Referencia para cualquier tarea con Supabase: productos (base, auth, Edge Functions, Realtime, Storage), supabase-js y SSR, sesiones y RLS, CLI y MCP, esquemas y migraciones, y diagnóstico de errores, permisos denegados o logs. Usala antes de implementar o depurar algo de Supabase, verificando contra la documentación vigente. NO usarla para el diseño de tablas, índices o consultas de rendimiento ni para cambiar el esquema de un proyecto con usuarios (eso va por db-new-migrations y el flujo de promoción)."
 metadata:
   author: supabase
   version: "0.1.2"
@@ -11,8 +11,8 @@ metadata:
 >   Las secciones "Making and Committing Schema Changes" que proponen `execute_sql`, `supabase db pull` o
 >   `supabase migration new` contra un proyecto compartido no aplican. Va por `db-new-migrations` (proyecto
 >   sin usuarios) o por `supabase/migrations-draft/` + `tools/deploy/promover-migracion.mjs` (con usuarios; el CI aplica al llegar a `main`).
-> - **MCP de producción**: solo lectura. El MCP "dev" casi siempre apunta a producción; experimentar es Docker local.
-> - **CLI**: `supabase db push`, `supabase link` y `functions deploy` no se corren a mano. El CLI se usa contra Docker local o desde el CI de despliegue.
+> - **MCP de producción**: solo lectura. No existe un MCP «dev»: todo proyecto de la nube es producción. Experimentar es el Docker del server (`supa`).
+> - **CLI**: `supabase db push`, `supabase link` y `functions deploy` no se corren a mano. El CLI se usa contra el Docker del server con `supa` (ver `guarnold-hub/docs/docker-en-el-server.md`) o desde el CI de despliegue.
 > - **Sin `service_role`**: ni en servidores ni en cliente. El admin se resuelve con funciones SQL que exigen el pase de admin + aal2.
 > - **Feedback a skills upstream** (issues en `supabase/agent-skills`): solo con OK explícito del owner.
 

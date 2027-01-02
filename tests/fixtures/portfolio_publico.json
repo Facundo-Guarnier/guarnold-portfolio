@@ -235,6 +235,22 @@
       "image_url": "https://images.unsplash.com/photo-1561070791-2526d30994b5?w=800&q=80"
     },
     {
+      "id": "mangueando",
+      "title": "Mangueando",
+      "description": "Calculadora «cuota o efectivo» y simulador de inversiones y préstamos en pesos, UVA y dólares, ajustados por inflación. Funciona sin conexión y no pide cuenta.",
+      "link": "https://mangueando.guarnold.com.ar/",
+      "github_url": "https://github.com/Facundo-Guarnier/mangueando",
+      "tags": [
+        "Finanzas",
+        "React",
+        "TypeScript",
+        "PWA"
+      ],
+      "size": "medium",
+      "status": "live",
+      "icon": "Sparkles"
+    },
+    {
       "id": "ojc",
       "title": "Optimizar JSON Chat AI Studio",
       "description": "Herramienta web para limpiar JSON exportado de Google AI Studio, eliminando isThought y campos internos innecesarios.",

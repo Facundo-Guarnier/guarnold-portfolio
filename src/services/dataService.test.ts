@@ -270,6 +270,26 @@ describe("dataService: elección de origen", () => {
     );
   });
 
+  it("perfil con nombre pero sin proyectos ni experiencia ⇒ content.yml", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { cliente } = clienteConRpc(async () => ({
+      data: { ...fixture, identity: { name: "Remoto" }, projects: [], experience: [] },
+      error: null,
+    }));
+    const servicio = await cargarServicio(cliente);
+    expect((await servicio.getProjects()).map((p) => p.id)).toEqual(contentYml.projects.map((p) => p.id));
+    expect((await servicio.getHomeContent())?.identity?.name).toBe(contentYml.identity.name);
+  });
+
+  it.each(["projects", "experience"])("con solo %s vacío ⇒ se respeta lo remoto", async (campo) => {
+    const { cliente } = clienteConRpc(async () => ({
+      data: { ...fixture, identity: { name: "Remoto" }, [campo]: [] },
+      error: null,
+    }));
+    const servicio = await cargarServicio(cliente);
+    expect((await servicio.getHomeContent())?.identity?.name).toBe("Remoto");
+  });
+
   it("resultado válido ⇒ datos remotos normalizados, una sola llamada para todos los getters", async () => {
     const { cliente, rpc } = clienteConRpc(async () => ({ data: fixture, error: null }));
     const servicio = await cargarServicio(cliente);

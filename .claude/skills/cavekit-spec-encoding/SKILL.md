@@ -76,9 +76,10 @@ in_progress — empieza <qué>
 partial — hecho: <X>; falta: <Y>
 done — cerró <qué>
 ```
-Estados: `todo`, `in_progress`, `partial`, `blocked`, `done`. Los comentarios solo se agregan: nunca
-se reescribe uno anterior. Correspondencia con el `status` de GuarNote:
-`docs/guides/tareas-en-guarnote.md`.
+Prefijos de comentario: `todo`, `in_progress`, `partial`, `blocked`, `done`. No son el `status` de GuarNote
+(que es `planning|todo|doing|qa|done|canceled`). Los comentarios solo se agregan: nunca
+se reescribe uno anterior. Correspondencia con el `status`:
+`guarnold-hub/base-proyectos/docs/guides/tareas-en-guarnote.md`.
 
 **Interface**:
 ```
@@ -117,4 +118,4 @@ env: FOO_KEY ! set
 
 ## WHEN UNSURE
 
-If cutting a word loses a fact, keep it. Caveman is compression, not amputation.
+If cutting a word loses a fact, keep it. Compression, not amputation.

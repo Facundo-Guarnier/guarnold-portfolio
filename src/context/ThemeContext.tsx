@@ -10,7 +10,18 @@ interface ThemeContextType {
   setSeedColor: (color: string) => void;
   isDark: boolean;
   toggleTheme: () => void;
+  /** Olvida el modo elegido: la página vuelve a seguir al del dispositivo. */
+  seguirSistema: () => void;
 }
+
+type Modo = 'dark' | 'light';
+
+const CONSULTA_OSCURO = '(prefers-color-scheme: dark)';
+
+const leerModoGuardado = (): Modo | null => {
+  const guardado = localStorage.getItem('theme_mode');
+  return guardado === 'dark' || guardado === 'light' ? guardado : null;
+};
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
@@ -26,9 +37,17 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     return localStorage.getItem('theme_seed') || DEFAULT_SEED;
   });
   
-  const [isDark, setIsDark] = useState<boolean>(() => {
-    return localStorage.getItem('theme_mode') === 'dark';
-  });
+  // Sin elección guardada manda el sistema, y se actualiza si el visitante lo cambia.
+  const [modoElegido, setModoElegido] = useState<Modo | null>(leerModoGuardado);
+  const [sistemaOscuro, setSistemaOscuro] = useState<boolean>(() => window.matchMedia(CONSULTA_OSCURO).matches);
+  const isDark = modoElegido ? modoElegido === 'dark' : sistemaOscuro;
+
+  useEffect(() => {
+    const consulta = window.matchMedia(CONSULTA_OSCURO);
+    const alCambiar = (evento: MediaQueryListEvent) => setSistemaOscuro(evento.matches);
+    consulta.addEventListener('change', alCambiar);
+    return () => consulta.removeEventListener('change', alCambiar);
+  }, []);
 
   const setSeedColor = (color: string) => {
     setSeedColorState(color);
@@ -36,11 +55,14 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   };
 
   const toggleTheme = () => {
-    setIsDark(prev => {
-      const newVal = !prev;
-      localStorage.setItem('theme_mode', newVal ? 'dark' : 'light');
-      return newVal;
-    });
+    const nuevo: Modo = isDark ? 'light' : 'dark';
+    localStorage.setItem('theme_mode', nuevo);
+    setModoElegido(nuevo);
+  };
+
+  const seguirSistema = () => {
+    localStorage.removeItem('theme_mode');
+    setModoElegido(null);
   };
 
   useEffect(() => {
@@ -94,7 +116,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   }, [seedColor, isDark]);
 
   return (
-    <ThemeContext.Provider value={{ seedColor, setSeedColor, isDark, toggleTheme }}>
+    <ThemeContext.Provider value={{ seedColor, setSeedColor, isDark, toggleTheme, seguirSistema }}>
       {children}
     </ThemeContext.Provider>
   );

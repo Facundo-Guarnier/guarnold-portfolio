@@ -1,62 +1,225 @@
-name: Update Metadata on Branch
+name: PR a main
 
+# TODO lo que corre en un PR a `main`, en orden:
+#   1) secretos (gitleaks), `main` integrado en la rama y versión en `package.json`;
+#   2) los tests (`ci.yml`) y el plan de la base, sobre el commit que deja el paso 1, y CodeQL (`codeql.yml`)
+#      sobre el merge de prueba;
+#   3) «Listo para main»: el ÚNICO check que exige la protección de `main`.
+#
+# 🔴 A `main` solo entra lo que tiene TODO en verde (regla del owner). ∴ «Listo para main» sale en verde solo si
+#    cada job de `needs` terminó en `success`: uno en rojo, cancelado o SALTEADO bloquea el merge.
+#    Un job nuevo del PR va acá y en `needs` de `resultado`, ⊥ en un workflow aparte: ese ⊥ bloquearía nada.
+#
+# ¿Por qué un estado publicado por API y ⊥ exigir los jobs directamente?
+#   - El commit de versión lo pushea el `GITHUB_TOKEN` y GitHub ⊥ corre los workflows de ese push ∴ la cabeza del
+#     PR quedaría sin checks. El estado se publica sobre ESE commit, que es el que entra a `main` y el que se probó.
+#   - Un job requerido que se saltea por su `if`, GitHub lo cuenta como aprobado. Un estado que nadie publicó, no.
+#
+# 💸 Un push a `dev` ⊥ corre NADA en Actions (regla del owner, 2026-12-23): los minutos son limitados.
+#    🔗 guarnold-hub/base-proyectos/docs/guides/ci-minutos.md
+#
+# ⚠️ El archivo ⊥ se renombra: `github.run_number` cuenta POR ARCHIVO de workflow. Con otro nombre vuelve a
+#    1 y el `-bN` de la versión retrocede.
+# ⚠️ Sin `paths-ignore`: también saltearía el escaneo, y los docs se escanean igual que el código.
+# ⚠️ Por el push del bot GitHub crea además una corrida sin jobs, que pide aprobación y termina en rojo. ⊥ es una
+#    falla y ⊥ hay que aprobarla ni re-ejecutarla: el estado que vale es «Listo para main».
+# ⚠️ Un PR abierto contra otra rama y pasado después a `main` ⊥ dispara nada: cerrarlo y reabrirlo.
+# ⚠️ Un PR de Dependabot o de un fork ⊥ recibe el estado ∴ queda bloqueado a propósito: se usa de base y sus
+#    cambios entran por `dev`.
 on:
-  push:
-    branches-ignore:
-      - main
-    paths-ignore:
-      - "package.json"
+  pull_request:
+    branches: [main]
+
+# Por defecto, solo lectura. El job que commitea declara su propio permiso de escritura.
+permissions:
+  contents: read
+
+# De a uno por rama: un push nuevo cancela la corrida anterior, que ya ⊥ vale. La versión ⊥ sube dos veces: la
+# corrida nueva arranca cuando la vieja terminó de cancelarse, y compara la rama con `main` antes de subirla.
+# El actor va en el grupo por el commit de versión: la corrida que GitHub crea por ese push cancelaría a esta.
+concurrency:
+  group: pr-${{ github.head_ref }}-${{ github.actor == 'github-actions[bot]' && 'bot' || 'persona' }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: '8.30.1'
+  # sha256 de gitleaks_8.30.1_linux_x64.tar.gz, tomado de gitleaks_8.30.1_checksums.txt del release.
+  GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
 
 jobs:
   update-metadata:
-    runs-on: ubuntu-latest
+    name: Secretos y versión
+    # Un PR desde un fork ⊥ puede escribir en la rama. Dependabot ⊥ gasta minutos: sus PRs se usan de base.
+    # El bot: ver `concurrency`.
+    if: >-
+      github.actor != 'dependabot[bot]' && github.actor != 'github-actions[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
     permissions:
       contents: write
+      statuses: write
+    outputs:
+      sha: ${{ steps.cabeza.outputs.sha }}
+    env:
+      TOKEN: ${{ github.token }}
+      EVENTO: ${{ github.event.pull_request.head.sha }}
+      API: ${{ github.api_url }}/repos/${{ github.repository }}/statuses
+      PENDIENTE: '{"state":"pending","context":"Listo para main","description":"Probando","target_url":"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"}'
     steps:
-      - name: Checkout code
+      # Un verde anterior sobre este mismo commit (PR reabierto, re-ejecución) deja de valer apenas se vuelve a probar.
+      - name: «Listo para main» pendiente
+        run: |
+          curl -fsS --retry 3 -o /dev/null -X POST "$API/$EVENTO" -H "Authorization: Bearer $TOKEN" -d "$PENDIENTE"
+
+      - name: Checkout (historia completa)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref }}
+          # La rama del PR y ⊥ el merge de prueba: sobre ella se commitea la versión.
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
 
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-
-      - name: Update package.json fields
+      # 🔴 Re-ejecutar una corrida VIEJA probaría la punta de hoy con los workflows y el plan de aquel commit, y
+      # daría un verde falso. Encima del commit que disparó la corrida solo puede haber commits de este job.
+      - name: ¿Esta corrida es la última?
         run: |
-          # Generamos versión: AAAA.MM.DD-b(numero_de_build)
-          # Ejemplo: 2024.01.18-b125
-          NEW_VERSION="$(date +'%Y.%m.%d')-b${{ github.run_number }}"
-          REPO_URL="${{ github.server_url }}/${{ github.repository }}"
+          ajenos=$(git log --format='%an' "$EVENTO..HEAD" --not origin/main | grep -vxF 'github-actions[bot]' || true)
+          if ! git merge-base --is-ancestor "$EVENTO" HEAD || [ -n "$ajenos" ]; then
+            echo "::error::La rama avanzó después de esta corrida: vale la del último push. Re-ejecutar esa, ⊥ esta."
+            exit 1
+          fi
 
-          # Exportar la variable para el siguiente paso
-          echo "NEW_VERSION=$NEW_VERSION" >> $GITHUB_ENV
-
-          node -e "
-            const fs = require('fs');
-            const fileName = './package.json';
-            const pkg = JSON.parse(fs.readFileSync(fileName, 'utf8'));
-
-            pkg.version = '$NEW_VERSION';
-            pkg.gitURL = '$REPO_URL';
-
-            fs.writeFileSync(fileName, JSON.stringify(pkg, null, 2) + '\n');
-            console.log('Versión generada: ' + pkg.version);
-          "
-
-      - name: Commit and Push
+      # Primero, y si encuentra algo el job corta acá: ⊥ se versiona encima de un secreto.
+      # Escanea TODO lo que `main` ⊥ tiene, ⊥ solo el último push: un secreto borrado en un commit posterior
+      # sigue en la historia y hay que rotarlo. El pre-commit ya corre gitleaks, pero se saltea con
+      # `--no-verify`; este es el control que no se puede saltear. Binario oficial del release con sha256
+      # fijado (⊥ gitleaks-action: su licencia pide cuenta paga en orgs). Falsos positivos: por fingerprint,
+      # en `.gitleaksignore`.
+      - name: Secretos en lo que no está en main (gitleaks)
         run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
-          git add package.json
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts="origin/main..HEAD" .
 
-          # Hacemos commit del cambio en TU rama (usa la variable desde GITHUB_ENV)
-          # 🔴 SIN `[skip ci]` en el mensaje (medido 2026-10-11 en kuiter, PR #12 y #15). Este commit
-          # queda SIEMPRE como el último de `dev` ∴ es la cabeza del PR dev → main, y GitHub saltea
-          # TODOS los workflows de un PR cuya cabeza dice `[skip ci]` — también los de
-          # `pull_request`. El PR a producción se abría sin CI ni gitleaks. Netlify también respeta
-          # `[skip ci]` y saltea el deploy preview.
-          # ⊥ hace falta para evitar un bucle: un push hecho con el GITHUB_TOKEN ⊥ dispara workflows
-          # (regla de GitHub), y `paths-ignore: package.json` ya cubre el resto.
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update metadata to ${{ env.NEW_VERSION }}" && git push)
+      # `main` se integra ACÁ ∴ lo que se prueba es exactamente lo que se mergea (la protección exige la rama al día).
+      # Una versión por pase a `main`: sube solo si la rama todavía tiene la misma que `main`. Así un push con el PR
+      # abierto ⊥ la vuelve a subir, y si el primer intento falló, el siguiente la sube igual.
+      - name: Integrar main y subir la versión
+        env:
+          RAMA: ${{ github.head_ref }}
+          NUMERO: ${{ github.run_number }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          antes=$(git rev-parse HEAD)
+
+          if ! git merge -q -m 'chore: integrar main' origin/main; then
+            echo "::error::main ⊥ se integra sola en $RAMA (conflicto). Hacer git merge origin/main en la PC, resolver y pushear."
+            exit 1
+          fi
+
+          leer='JSON.parse(require("fs").readFileSync(0, "utf8")).version'
+          en_main=$(git show origin/main:package.json 2>/dev/null | node -p "$leer" 2>/dev/null || true)
+          en_rama=$(node -p "$leer" < package.json)
+          echo "main: $en_main · rama: $en_rama"
+          if [ "$en_main" = "$en_rama" ]; then
+            # Versión: AAAA.MM.DD-b(numero_de_build). Ejemplo: 2024.01.18-b125
+            # La fecha ya ordena las versiones. ⊥ copiar este número a un versionCode de Android: si el
+            # contador retrocede, Play Store rechaza la subida.
+            VERSION="$(date +'%Y.%m.%d')-b${NUMERO}"
+            export VERSION
+            node -e "
+              const fs = require('fs');
+              const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+              pkg.version = process.env.VERSION;
+              pkg.gitURL = process.env.REPO_URL;
+              fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+            "
+            git add package.json
+            # 🔴 SIN `[skip ci]` en el mensaje: con un squash a `main` la marca queda en el cuerpo del commit, y
+            # GitHub y Netlify saltean TODO lo de `main`, también el despliegue de la base.
+            git commit -q -m "chore: update metadata to $VERSION"
+          fi
+
+          if [ "$(git rev-parse HEAD)" = "$antes" ]; then echo "Nada que pushear"; exit 0; fi
+          # ⊥ se reintenta encima de un push ajeno: traería commits que gitleaks ⊥ escaneó.
+          if ! git push -q origin "HEAD:refs/heads/$RAMA"; then
+            echo "::error::⊥ se pudo pushear a $RAMA. Si entró otro push, vale la corrida de ese; si no, re-ejecutar esta."
+            exit 1
+          fi
+
+      # Con versión nueva es el commit del bot; sin ella, el último de la rama. Es lo que se prueba y se mergea.
+      - name: Commit final del PR
+        id: cabeza
+        run: |
+          sha=$(git rev-parse HEAD)
+          curl -fsS --retry 3 -o /dev/null -X POST "$API/$sha" -H "Authorization: Bearer $TOKEN" -d "$PENDIENTE"
+          echo "sha=$sha" | tee -a "$GITHUB_OUTPUT"
+
+  tests:
+    name: Tests
+    needs: update-metadata
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.update-metadata.outputs.sha }}
+    secrets: inherit
+
+  # Sin `ref`: CodeQL analiza el merge de prueba del PR. `needs` para que tampoco corra con Dependabot ni un fork.
+  # Falla si el PR trae una alerta nueva `high` o `critical` (último paso de `codeql.yml`).
+  codeql:
+    name: CodeQL
+    needs: update-metadata
+    uses: ./.github/workflows/codeql.yml
+    permissions:
+      security-events: write # subir los resultados
+      contents: read
+      actions: read
+
+  # Solo lectura: qué se desplegaría en la base al mergear, y si algo lo impide. En rojo, el despliegue fallaría.
+  # Repo PÚBLICO: ⊥ puede llamar al reutilizable del hub ∴ va la copia local.
+  plan-supabase:
+    name: Base
+    needs: update-metadata
+    uses: ./.github/workflows/desplegar-supabase.yml
+    with:
+      ref: ${{ needs.update-metadata.outputs.sha }}
+    secrets: inherit
+    permissions:
+      contents: write # lo pide el job Aplicar, que en un PR ⊥ corre
+
+  resultado:
+    # ⚠️ El job ⊥ se llama igual que el estado: salteado contaría como aprobado con ese nombre.
+    name: Resultado
+    needs: [update-metadata, tests, codeql, plan-supabase]
+    # `always()`: también con un rojo o una cancelación, para que quede publicado y ⊥ solo «esperando».
+    if: >-
+      always() && github.actor != 'dependabot[bot]' && github.actor != 'github-actions[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Publicar «Listo para main»
+        env:
+          TOKEN: ${{ github.token }}
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+          # Si falló antes de tener el commit final, el rojo va sobre la cabeza que disparó la corrida.
+          SHA: ${{ needs.update-metadata.outputs.sha || github.event.pull_request.head.sha }}
+          API: ${{ github.api_url }}/repos/${{ github.repository }}/statuses
+          CORRIDA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          echo "Resultados: $RESULTADOS"
+          estado=success; detalle='Secretos, versión, tests, CodeQL y plan de la base en verde'
+          # Falla cerrado: vacío o cualquier cosa que ⊥ sea «success» es rojo.
+          [ -n "$RESULTADOS" ] || estado=failure
+          for r in $RESULTADOS; do [ "$r" = success ] || estado=failure; done
+          [ "$estado" = success ] || detalle='Algo falló, se canceló o se salteó: ver la corrida'
+          curl -fsS --retry 3 -o /dev/null -X POST "$API/$SHA" \
+            -H "Authorization: Bearer $TOKEN" -H 'Accept: application/vnd.github+json' \
+            -d "{\"state\":\"$estado\",\"context\":\"Listo para main\",\"description\":\"$detalle\",\"target_url\":\"$CORRIDA\"}"
+          echo "Listo para main: $estado en $SHA"
+          [ "$estado" = success ]

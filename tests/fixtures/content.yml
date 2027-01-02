@@ -405,17 +405,3 @@ projects:
   #   size: medium
   #   status: live
   #   icon: FileText
-
-  # - id: dafre-operations-center
-  #   title: DAFRE Operations Center
-  #   description: Centro de operaciones para gestión logística y operativa con calendario, reportes y pruebas E2E con Cypress.
-  #   link: "#"
-  #   github_url: https://github.com/tomimunozmero/dafre-operations-center
-  #   tags:
-  #     - Operations
-  #     - React
-  #     - TypeScript
-  #     - Supabase
-  #   size: large
-  #   status: wip
-  #   icon: Sparkles

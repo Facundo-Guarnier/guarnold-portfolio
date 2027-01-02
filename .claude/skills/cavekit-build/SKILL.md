@@ -1,13 +1,14 @@
 ---
 name: cavekit-build
-description: "Implementa una tarea de GuarNote (#AAAA-XXXX, leída por su MCP) siguiendo planificar, ejecutar y verificar, y lleva su estado y sus criterios de aceptación. Para tareas grandes el agente principal planifica y delega en subagentes implementador, verificador y revisor. Usala cuando el usuario pida implementar o continuar una tarea con ID explícito. NO usarla sin ID de tarea (pedirlo primero), para auditorías (cavekit-audit) ni para diagnosticar un fallo de CI (pr-fix)."
+description: "Implementa una tarea de GuarNote (#AAAA-XXXX, leída por su MCP) siguiendo planificar, ejecutar y verificar, y lleva su estado y sus criterios de aceptación. Para tareas grandes el agente principal planifica y delega en subagentes implementador, verificador y revisor. Usala cuando el usuario pida implementar o continuar una tarea con ID explícito. NO usarla sin ID de tarea (pedirlo primero), para auditorías ni para diagnosticar un fallo de CI (pr-fix)."
 ---
 
 # build — implement task
 
 Single-thread native plan→execute. La tarea vive en GuarNote: se lee y se actualiza con su MCP
 (`get_task`, `update_task`, `add_task_comment`). Mapeo de secciones y estados:
-`docs/guides/tareas-en-guarnote.md`.
+`guarnold-hub/base-proyectos/docs/guides/tareas-en-guarnote.md`.
+El `project_id` sale de la sección «Tareas → GuarNote» del `AGENTS.md` del repo y va en **cada** llamada al MCP. Los `status` reales son `planning|todo|doing|qa|done|canceled`; `in_progress`, `partial` y `blocked` son solo el prefijo del comentario.
 
 ## LOAD
 
@@ -17,7 +18,7 @@ Single-thread native plan→execute. La tarea vive en GuarNote: se lee y se actu
 4. Task `done` or `canceled` → it's closed and immutable. Stop and ask: new work on it is a new task (`cavekit-spec`).
 5. Read `SPEC.md` for global §G, §V, §I context.
 6. Load the `cavekit-spec-encoding` skill once if not loaded.
-7. MCP unavailable → tell the owner and stop. ⊥ work from a local file.
+7. MCP unavailable → ⊥ stop: note progress in `.borrador-guarnote.md`, keep working and tell the owner; when the MCP is back, load it and delete the file.
 
 ## PLAN
 
@@ -91,7 +92,7 @@ Task `done` only if:
 
 ## Antes de decir listo
 
-Coherente con la definición de "listo" de `docs/reglas-de-trabajo.md` (§4). Antes de decir que una
+Coherente con la definición de "listo" de `guarnold-hub/base-proyectos/docs/reglas-de-trabajo.md` (§4). Antes de decir que una
 tarea está terminada, el informe tiene que traer esta evidencia:
 
 1. **Salida real** de typecheck, lint, tests y build, con su código de salida. Lo que el repo no

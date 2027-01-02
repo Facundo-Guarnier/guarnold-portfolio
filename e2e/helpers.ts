@@ -45,9 +45,14 @@ export const simularRpc = async (
       body: JSON.stringify(respuesta.body ?? {}),
     });
   });
-  await page.route(/\.supabase\.co\//, (route) => route.abort());
-  await page.route(/images\.unsplash\.com\//, (route) =>
-    route.fulfill({ contentType: "image/png", body: PNG_1X1 }),
+  // Se mira el host y no el texto de la URL, que puede traer ese dominio en la ruta o la query.
+  await page.route(
+    (url) => url.hostname.endsWith(".supabase.co"),
+    (route) => route.abort(),
+  );
+  await page.route(
+    (url) => url.hostname === "images.unsplash.com",
+    (route) => route.fulfill({ contentType: "image/png", body: PNG_1X1 }),
   );
 
   return { llamadas: () => llamadas };

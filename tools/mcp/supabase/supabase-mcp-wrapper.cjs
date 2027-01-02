@@ -20,7 +20,14 @@ const {
 } = require('./supabase-mcp-sql-guard.cjs')
 
 // ─────────────────────────────────────────────────────────────────────────────
-// MODO: `--mode=prod` -> apunta a PRODUCCION, y SOLO LECTURA. Sin flag -> dev.
+// MODO: unico soportado `--mode=prod` -> apunta a PRODUCCION, y SOLO LECTURA.
+//
+// ! El «modo dev» (sin flag: lectura + escritura contra un proyecto remoto) esta
+//   RETIRADO desde 2026-12-13: ⊥ existen proyectos de desarrollo en la nube, asi que
+//   «dev» era produccion con escritura. Sin `--mode=prod` el wrapper se niega a
+//   arrancar. Dev y tests corren en la base local del server (`supa`).
+//   El codigo de `apply_migration` (borrador -> rename) de mas abajo quedo como
+//   legado inalcanzable: en prod, `apply_migration` esta en WRITE_TOOLS y se corta antes.
 //
 // Decide TRES cosas: cual PROJECT_REF se usa, si se pasa `--read-only` al server
 // oficial, y si se podan las tools de escritura.
@@ -30,8 +37,16 @@ const {
 //   (ERROR 25006). Los chequeos de este wrapper son 2da capa: adelantan el error
 //   con un mensaje util, pero ⊥ son lo que garantiza.
 // ─────────────────────────────────────────────────────────────────────────────
-const MODE = process.argv.includes('--mode=prod') ? 'prod' : 'dev'
-const READ_ONLY = MODE === 'prod'
+if (!process.argv.includes('--mode=prod')) {
+  console.error(
+    '[Supabase MCP] ❌ El modo dev (escritura) esta RETIRADO: ⊥ hay proyectos de desarrollo en la nube.\n' +
+      '  Registra el server con `--mode=prod` (solo lectura contra produccion).\n' +
+      '  Dev y tests: base local con `supa`; prod recibe los cambios por el despliegue (CI).'
+  )
+  process.exit(1)
+}
+const MODE = 'prod'
+const READ_ONLY = true
 
 // Tools que ESCRIBEN. En prod se podan de `tools/list` (ahorro de contexto) y se
 // cortan en `tools/call` (2da capa). ⊥ pasan por Postgres ∴ `--read-only` ⊥ las cubre.
@@ -120,7 +135,7 @@ if (!fs.existsSync(path.join(PROJECT_DIR, '.git'))) {
 //
 // 0.10.0 es la version con la que se valido el flujo end-to-end (2026-08-19).
 // Al actualizar: subir este numero, correr una migracion de prueba y verificar que
-// el archivo se renombre solo. Ver .agents/tasks/2026-0073.md
+// el archivo se renombre solo.
 // ─────────────────────────────────────────────────────────────────────────────
 const MCP_SERVER_PKG = '@supabase/mcp-server-supabase'
 const MCP_SERVER_VERSION = '0.10.0'
@@ -130,7 +145,10 @@ const MCP_SERVER_VERSION = '0.10.0'
  * pegarle al registry en cada arranque. Nunca falla el wrapper: es informativo.
  */
 function notificarSiHayVersionNueva() {
-  const cacheFile = path.join(require('os').tmpdir(), 'supabase-mcp-version-check.json')
+  // En la carpeta del usuario y no en la temporal del sistema, donde otro usuario puede dejar un
+  // enlace con ese nombre y hacer que se escriba en otro lado.
+  const cacheDir = path.join(require('os').homedir(), '.cache', 'supabase-mcp')
+  const cacheFile = path.join(cacheDir, 'version-check.json')
   try {
     const c = JSON.parse(fs.readFileSync(cacheFile, 'utf-8'))
     if (Date.now() - c.ts < 24 * 60 * 60 * 1000) {
@@ -150,6 +168,7 @@ function notificarSiHayVersionNueva() {
       res.on('end', () => {
         try {
           const latest = JSON.parse(data).version
+          fs.mkdirSync(cacheDir, { recursive: true })
           fs.writeFileSync(cacheFile, JSON.stringify({ ts: Date.now(), latest }))
           if (latest && latest !== MCP_SERVER_VERSION) avisar(latest)
         } catch (e) {
@@ -261,8 +280,8 @@ function textResponse(id, text, isError) {
  * ! El chequeo es POR NOMBRE a proposito: dropear OTRA policy ⊥ cubre a esta. Ese
  *   es el caso que se escapa de una revision a ojo.
  *
- * Medido sobre las migraciones ya aplicadas: 30/351 en andreu, 20/116 en estel,
- * 15/511 en dafre, 1/131 en lujan lo violarian. Patron real y frecuente, ⊥ teorico.
+ * Medido sobre las migraciones ya aplicadas de cuatro proyectos: 30/351, 20/116,
+ * 15/511 y 1/131 lo violarian. Patron real y frecuente, ⊥ teorico.
  * (Solo corre sobre BORRADORES nuevos: las aplicadas son inmutables y ⊥ se re-chequean.)
  */
 function violacionesPorNombre(sqlLimpio) {
@@ -316,37 +335,13 @@ function loadEnvVariable(varName) {
   return match ? match[1].trim() : null
 }
 
-// Leer PROJECT_REF desde .env.
-//
-// ! El orden ⊥ es arbitrario. `SUPABASE_PROJECT_ID` quedo ULTIMO (legacy) porque esa
-// variable la lee TAMBIEN el CLI de Supabase, que la usa para NOMBRAR los contenedores
-// del stack local (`supabase_db_<valor>`). Al hacer doble trabajo -- ref del proyecto
-// remoto aca + namespace local alla -- no se podia poner un nombre legible para humanos
-// sin apuntar el MCP a un proyecto inexistente. Ahora cada nombre hace UN trabajo:
-//   - SUPABASE_REMOTE_REF        -> el proyecto remoto (explicito, gana siempre)
-//   - VITE_SUPABASE_PROJECT_ID   -> el que ya usa el frontend (mismo valor)
-//   - SUPABASE_PROJECT_ID        -> legacy; si ademas queres contenedores legibles,
-//                                   ponele el nombre corto y defini una de las de arriba.
-const PROJECT_REF =
-  MODE === 'prod'
-    ? loadEnvVariable('SUPABASE_PROD_REF') || process.env.SUPABASE_PROD_REF
-    : loadEnvVariable('SUPABASE_REMOTE_REF') ||
-      loadEnvVariable('VITE_SUPABASE_PROJECT_ID') ||
-      loadEnvVariable('SUPABASE_PROJECT_ID') ||
-      process.env.SUPABASE_REMOTE_REF ||
-      process.env.SUPABASE_PROJECT_ID
+// Leer PROJECT_REF (produccion) desde .env: SUPABASE_PROD_REF.
+const PROJECT_REF = loadEnvVariable('SUPABASE_PROD_REF') || process.env.SUPABASE_PROD_REF
 
 if (!PROJECT_REF) {
   console.error(`[Supabase MCP] ❌ Falta configuración del proyecto (modo: ${MODE})`)
-  if (MODE === 'prod') {
-    console.error(`\nAgrega en tu .env el ref del proyecto de PRODUCCION:`)
-    console.error(`  SUPABASE_PROD_REF="ref-de-prod"`)
-    console.error(`\n(El token de acceso es el mismo que para dev.)`)
-  } else {
-    console.error(`\nAgrega una de estas variables en tu .env:`)
-    console.error(`  SUPABASE_REMOTE_REF="tu-project-ref"        # recomendada`)
-    console.error(`  VITE_SUPABASE_PROJECT_ID="tu-project-ref"`)
-  }
+  console.error(`\nAgrega en tu .env el ref del proyecto de PRODUCCION:`)
+  console.error(`  SUPABASE_PROD_REF="ref-de-prod"`)
   process.exit(1)
 }
 
@@ -355,7 +350,7 @@ let accessToken
 try {
   const homeDir = process.env.USERPROFILE || process.env.HOME
 
-  // OPCIÓN 1: Variable de entorno (la inyecta `infisical run`; ver docs/guides/gestion-de-secretos.md)
+  // OPCIÓN 1: Variable de entorno (la inyecta `infisical run`; ver guarnold-hub/base-proyectos/docs/guides/gestion-de-secretos.md)
   // Va PRIMERO a propósito: si el proceso arrancó con secretos inyectados, esos ganan sobre un
   // .env que puede haber quedado viejo en disco. Al revés, un .env olvidado pisaría en silencio
   // al gestor de secretos — el fallback ganándole a la fuente de verdad.
@@ -449,18 +444,13 @@ async function validateSupabaseConnection() {
               `[Supabase MCP] 📦 Proyecto: ${project.name || PROJECT_REF} (${PROJECT_REF})`
             )
             // El agente lee esto: contra QUE base habla y que puede hacer.
-            if (READ_ONLY) {
+            {
               console.log(`[Supabase MCP] 🔒 ENTORNO: PRODUCCION — SOLO LECTURA`)
               console.log(`[Supabase MCP]    Permitido: SELECT, list_*, get_*, logs, advisors.`)
               console.log(
                 `[Supabase MCP]    Bloqueado por Postgres (⊥ se puede forzar): INSERT/UPDATE/DELETE,`
               )
               console.log(`[Supabase MCP]    DDL, apply_migration, deploy_edge_function, branches.`)
-            } else {
-              console.log(`[Supabase MCP] 🔧 ENTORNO: DEV — lectura + escritura`)
-              console.log(
-                `[Supabase MCP]    DDL solo por migracion (skill db-new-migrations). execute_sql ⊥ hace DDL.`
-              )
             }
             console.log(`[Supabase MCP] 🌐 Región: ${project.region || 'N/A'}`)
             resolve(true)
@@ -558,7 +548,7 @@ validateSupabaseConnection()
                 textResponse(
                   msg.id,
                   `\`${toolName}\` no esta disponible: este MCP es PRODUCCION en SOLO LECTURA.\n` +
-                    `Usa el servidor supabase-wrapper-dev y que el cambio llegue a prod por migracion + CI/CD.`,
+                    `Dev y tests: base local con supa; el cambio llega a prod por migracion + CI/CD.`,
                   true
                 )
               ) + '\n'
@@ -700,8 +690,8 @@ validateSupabaseConnection()
                       msg.id,
                       `Este MCP es la base de PRODUCCION y es de SOLO LECTURA. Solo SELECT.\n` +
                         `La escritura la rechaza Postgres, ⊥ este guard: no se puede forzar.\n\n` +
-                        `Para cambiar datos o esquema: trabaja en DEV (servidor supabase-wrapper-dev) y que\n` +
-                        `el cambio llegue a prod por migracion + CI/CD. Ver AGENTS.md §1b y MIGRATIONS.md.`,
+                        `Para cambiar datos o esquema: trabaja en la base local (supa) y que\n` +
+                        `el cambio llegue a prod por migracion + CI/CD. Ver AGENTS.md y la skill db-new-migrations.`,
                       true
                     )
                   ) + '\n'

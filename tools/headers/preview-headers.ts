@@ -41,7 +41,7 @@ export function servirHeadersEnPreview(archivo = "public/_headers"): Plugin {
 
       if (!secciones?.["/*"]) {
         // ⊥ es un `console.warn`: sin cabeceras, el test de CSP pasaría por ⊥ haber CSP que violar.
-        // Un chequeo que ⊥ puede mirar ! frenar. 🔗 docs/principles/chequeos-que-mienten.md
+        // Un chequeo que ⊥ puede mirar ! frenar. 🔗 guarnold-hub/base-proyectos/docs/principles/chequeos-que-mienten.md
         throw new Error(
           `[preview-headers] ⊥ pude leer una sección \`/*\` en ${archivo}. El preview serviría sin ` +
             `cabeceras y cualquier test sobre la CSP daría verde por ausencia de CSP.`,

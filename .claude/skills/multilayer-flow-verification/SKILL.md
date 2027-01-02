@@ -9,7 +9,7 @@ Metodología para validar que un conjunto de flujos de negocio **existe y es cor
 
 **Esto NO es E2E de navegador.** Nadie clickea la app. Es trazado estático de código + verificación funcional contra la base real + tests/typecheck + revisión adversarial de migraciones. Cubre permisos, RLS y coherencia entre capas (lo que E2E no cubre); NO cubre la experiencia visual (lo que E2E y el ojo humano sí). Corré esto ANTES de la revisión humana, no en su lugar.
 
-Referencia humana extensa (si existe en el proyecto): `docs/guides/multilayer-flow-verification.md`. Este skill es la versión ejecutable.
+Referencia humana extensa (guía del hub, ⊥ siempre copiada al repo): `guarnold-hub/base-proyectos/docs/guides/multilayer-flow-verification.md`. Este skill es la versión ejecutable.
 
 ## El principio
 
